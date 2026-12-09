@@ -109,9 +109,9 @@ export function SiteFooter() {
 
   return (
     <>
-      <footer className="site-footer relative z-10 mt-auto border-t border-cyan-200/70 bg-[#e0f2fe] text-[#0f172a]">
+      <footer className="site-footer relative z-10 mt-auto border-t border-[#dbe7ff] bg-white text-[#10284a]">
         <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-          <div className="site-footer-disclaimer rounded-xl border border-[#c9b29a] bg-[#f8fafc] px-4 py-4 text-center text-sm leading-relaxed text-[#4a3428] sm:px-6">
+          <div className="site-footer-disclaimer rounded-xl border border-[#dbe7ff] bg-[#f7fbff] px-4 py-4 text-center text-sm leading-relaxed text-[#123a8a] sm:px-6">
             {FOOTER_DISCLAIMER}
           </div>
 

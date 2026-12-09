@@ -1,14 +1,14 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f8fafc;
-  --foreground: #18181b;
-  --brand-surface: #f1f5f9;
-  --brand-border: rgba(51, 199, 227, 0.34);
-  --brand-shadow: rgba(41, 95, 127, 0.16);
-  --brand-accent: #33c7e3;
-  --brand-accent-strong: #0891b2;
-  --brand-text: #18181b;
+  --background: #eef4fb;
+  --foreground: #10284a;
+  --brand-surface: #f7fbff;
+  --brand-border: rgba(29, 78, 216, 0.22);
+  --brand-shadow: rgba(15, 44, 107, 0.16);
+  --brand-accent: #f5c400;
+  --brand-accent-strong: #1d4ed8;
+  --brand-text: #10284a;
   --header-height: 4.5rem;
   --mobile-bar-height: 3.75rem;
   --safe-top: env(safe-area-inset-top, 0px);
@@ -20,6 +20,17 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --color-cyan-50: #eff6ff;
+  --color-cyan-100: #dbeafe;
+  --color-cyan-200: #bfdbfe;
+  --color-cyan-300: #93c5fd;
+  --color-cyan-400: #60a5fa;
+  --color-cyan-500: #2563eb;
+  --color-cyan-600: #1d4ed8;
+  --color-cyan-700: #1e40af;
+  --color-cyan-800: #1e3a8a;
+  --color-cyan-900: #0f2c6b;
+  --color-cyan-950: #0a1f4d;
 }
 
 body {
@@ -155,16 +166,16 @@ body[data-compare-open="true"] .whatsapp-floating-btn {
 }
 
 ::selection {
-  background: rgba(51, 199, 227, 0.25);
-  color: #0b2230;
+  background: rgba(245, 196, 0, 0.45);
+  color: #10284a;
 }
 
 .premium-bg {
   position: relative;
   background:
-    radial-gradient(circle at 12% 18%, rgba(51, 199, 227, 0.2), transparent 36%),
-    radial-gradient(circle at 82% 12%, rgba(114, 224, 245, 0.2), transparent 34%),
-    linear-gradient(180deg, #eef5fb 0%, #f5f8fc 35%, #eef3f8 100%);
+    radial-gradient(circle at 8% 0%, rgba(29, 78, 216, 0.14), transparent 32%),
+    radial-gradient(circle at 92% 8%, rgba(245, 196, 0, 0.2), transparent 28%),
+    linear-gradient(180deg, #f7fbff 0%, #e7f0fb 42%, #f4f8fd 100%);
 }
 
 .premium-glow {
@@ -182,13 +193,13 @@ body[data-compare-open="true"] .whatsapp-floating-btn {
 .premium-glow-cyan {
   top: -6rem;
   left: -8rem;
-  background: rgba(51, 199, 227, 0.7);
+  background: rgba(37, 99, 235, 0.55);
 }
 
 .premium-glow-gold {
   right: -7rem;
-  top: 30%;
-  background: rgba(124, 217, 243, 0.62);
+  top: 18%;
+  background: rgba(245, 196, 0, 0.55);
   animation-delay: 1.2s;
 }
 
@@ -198,7 +209,7 @@ body[data-compare-open="true"] .whatsapp-floating-btn {
   border: 1px solid var(--brand-border);
   border-radius: 1.35rem;
   padding: 2rem;
-  background: linear-gradient(145deg, rgba(255, 255, 255, 0.92), rgba(248, 241, 233, 0.95));
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.98), rgba(241, 246, 255, 0.96));
   box-shadow:
     0 22px 42px var(--brand-shadow),
     0 5px 14px rgba(41, 95, 127, 0.08),
@@ -206,13 +217,13 @@ body[data-compare-open="true"] .whatsapp-floating-btn {
 }
 
 .premium-panel-hero {
-  border-color: rgba(51, 199, 227, 0.45);
+  border-color: rgba(245, 196, 0, 0.55);
 }
 
 .premium-panel-hero--video {
   min-height: 18rem;
   border-color: rgba(255, 255, 255, 0.18);
-  background: rgb(15 23 42);
+  background: linear-gradient(115deg, #082466 0%, #1d4ed8 52%, #0b3a91 100%);
   color: rgb(248 250 252);
 }
 
@@ -222,8 +233,8 @@ body[data-compare-open="true"] .whatsapp-floating-btn {
 
 .hero-video-overlay {
   background:
-    linear-gradient(120deg, rgba(8, 20, 32, 0.82) 0%, rgba(8, 20, 32, 0.58) 45%, rgba(8, 20, 32, 0.74) 100%),
-    linear-gradient(180deg, rgba(8, 20, 32, 0.35) 0%, rgba(8, 20, 32, 0.82) 100%);
+    linear-gradient(115deg, rgba(8, 36, 102, 0.9) 0%, rgba(21, 78, 184, 0.62) 46%, rgba(8, 40, 112, 0.86) 100%),
+    radial-gradient(circle at 82% 42%, rgba(245, 196, 0, 0.34), transparent 28%);
 }
 
 .premium-panel-hero--video .hero-video-content {
@@ -232,8 +243,8 @@ body[data-compare-open="true"] .whatsapp-floating-btn {
 }
 
 .premium-panel-hero--video .hero-video-kicker {
-  color: rgb(165 243 252);
-  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.45);
+  color: #f5c400;
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.35);
 }
 
 .premium-panel-hero--video .hero-video-title {
@@ -241,8 +252,10 @@ body[data-compare-open="true"] .whatsapp-floating-btn {
   text-shadow: 0 2px 18px rgba(0, 0, 0, 0.55);
 }
 
-.premium-panel-hero--video .hero-video-title a {
-  color: rgb(103 232 249);
+.premium-panel-hero--video .hero-video-title a,
+.premium-panel-hero--video .hero-video-title strong,
+.premium-panel-hero--video .hero-video-title b {
+  color: #ffe14a;
 }
 
 .premium-panel-hero--video .hero-video-description {
@@ -250,15 +263,17 @@ body[data-compare-open="true"] .whatsapp-floating-btn {
   text-shadow: 0 1px 10px rgba(0, 0, 0, 0.45);
 }
 
-.premium-panel-hero--video .hero-video-description a {
-  color: rgb(103 232 249);
+.premium-panel-hero--video .hero-video-description a,
+.premium-panel-hero--video .hero-video-description strong,
+.premium-panel-hero--video .hero-video-description b {
+  color: #ffe14a;
 }
 
 .premium-panel-hero--video .hero-video-chip {
-  border-color: rgba(255, 255, 255, 0.22);
-  background: rgba(15, 23, 42, 0.55);
-  color: rgb(241 245 249);
-  backdrop-filter: blur(4px);
+  border-color: rgba(255, 255, 255, 0.28);
+  background: rgba(8, 36, 102, 0.42);
+  color: #fff;
+  backdrop-filter: blur(6px);
 }
 
 .premium-panel-hero--video .hero-video-cta-divider {
@@ -266,10 +281,11 @@ body[data-compare-open="true"] .whatsapp-floating-btn {
 }
 
 .premium-panel-hero--video .hero-video-countdown {
-  border-color: rgba(251, 191, 36, 0.45);
-  background: rgba(69, 26, 3, 0.72);
-  color: rgb(254 243 199);
-  backdrop-filter: blur(4px);
+  border-color: transparent;
+  background: #fff;
+  color: #10284a;
+  border-radius: 999px;
+  box-shadow: 0 10px 24px rgba(8, 36, 102, 0.18);
 }
 
 .premium-panel-hero--video .premium-btn-secondary {
@@ -287,7 +303,7 @@ body[data-compare-open="true"] .whatsapp-floating-btn {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(120deg, rgba(51, 199, 227, 0.09), transparent 35%, rgba(114, 224, 245, 0.1));
+  background: linear-gradient(120deg, rgba(29, 78, 216, 0.06), transparent 36%, rgba(245, 196, 0, 0.08));
   opacity: 1;
   pointer-events: none;
 }
@@ -296,7 +312,7 @@ body[data-compare-open="true"] .whatsapp-floating-btn {
   border: 1px solid rgba(149, 189, 214, 0.34);
   border-radius: 1rem;
   padding: 1rem;
-  background: rgba(255, 251, 246, 0.9);
+  background: rgba(255, 255, 255, 0.94);
   backdrop-filter: blur(4px);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.76);
   transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
@@ -313,7 +329,7 @@ body[data-compare-open="true"] .whatsapp-floating-btn {
   font-weight: 800;
   letter-spacing: 0.18em;
   text-transform: uppercase;
-  color: rgb(71 122 148);
+  color: #1d4ed8;
 }
 
 .section-shell {
@@ -322,7 +338,7 @@ body[data-compare-open="true"] .whatsapp-floating-btn {
   border: 1px solid rgba(143, 183, 209, 0.34);
   border-radius: 1.25rem;
   padding: 1.3rem;
-  background: linear-gradient(180deg, rgba(255, 252, 248, 0.93), rgba(247, 238, 230, 0.96));
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(241, 246, 255, 0.96));
   box-shadow: 0 16px 34px rgba(71, 118, 145, 0.11);
 }
 
@@ -335,26 +351,23 @@ body[data-compare-open="true"] .whatsapp-floating-btn {
 }
 
 .top-nav-shell {
-  border-bottom: 1px solid rgba(166, 130, 98, 0.38);
-  background:
-    linear-gradient(180deg, rgba(255, 252, 247, 0.94), rgba(248, 240, 231, 0.9));
-  box-shadow:
-    0 10px 26px rgba(41, 95, 127, 0.14),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.45);
-  backdrop-filter: blur(14px);
+  border-bottom: 1px solid rgba(191, 219, 254, 0.9);
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 8px 24px rgba(15, 44, 107, 0.06);
+  backdrop-filter: blur(16px);
   top: var(--safe-top);
 }
 
 .inventory-search-shell {
   position: relative;
   overflow: visible;
-  border: 1px solid rgba(51, 199, 227, 0.35);
+  border: 1px solid rgba(15, 44, 107, 0.55);
   background:
-    radial-gradient(circle at 18% -45%, rgba(51, 199, 227, 0.18), transparent 45%),
-    linear-gradient(150deg, #0f172a 0%, #1e293b 52%, #1e293b 100%);
+    radial-gradient(circle at 92% -20%, rgba(245, 196, 0, 0.22), transparent 32%),
+    linear-gradient(150deg, #0a1f4d 0%, #123a8a 58%, #0d2f73 100%);
   box-shadow:
-    0 18px 34px rgba(15, 23, 42, 0.42),
-    inset 0 1px 0 rgba(165, 243, 252, 0.14);
+    0 18px 34px rgba(10, 31, 77, 0.35),
+    inset 0 1px 0 rgba(255, 225, 74, 0.18);
 }
 
 .inventory-search-shell::after {
@@ -585,7 +598,7 @@ body[data-compare-open="true"] .whatsapp-floating-btn {
 @media (hover: hover) and (pointer: fine) {
   .premium-btn-primary:hover {
     transform: translateY(-1px) scale(1.01);
-    box-shadow: 0 18px 30px rgba(93, 55, 29, 0.47);
+    box-shadow: 0 16px 28px rgba(245, 196, 0, 0.42);
   }
 
   .premium-btn-secondary:hover {
@@ -621,14 +634,14 @@ body[data-compare-open="true"] .whatsapp-floating-btn {
 
 .premium-btn-primary {
   border-radius: 9999px;
-  background: linear-gradient(120deg, #33c7e3, #54def7);
-  color: #06111a;
-  padding: 0.56rem 1.25rem;
-  font-size: 0.86rem;
+  background: linear-gradient(180deg, #ffe14a 0%, #f5c400 100%);
+  color: #10284a;
+  padding: 0.7rem 1.35rem;
+  font-size: 0.92rem;
   font-weight: 800;
   letter-spacing: 0.01em;
   transition: transform 0.2s ease, box-shadow 0.2s ease;
-  box-shadow: 0 10px 24px rgba(51, 199, 227, 0.35);
+  box-shadow: 0 12px 24px rgba(245, 196, 0, 0.38);
 }
 
 .premium-btn-secondary {
@@ -648,7 +661,7 @@ body[data-compare-open="true"] .whatsapp-floating-btn {
   padding: 0.42rem 0.9rem;
   font-size: 0.78rem;
   font-weight: 700;
-  color: rgb(43 82 107);
+  color: #123a8a;
   transition: border-color 0.2s ease, color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
 }
 
@@ -693,7 +706,7 @@ body[data-compare-open="true"] .whatsapp-floating-btn {
 }
 
 .ui-focus:focus-visible {
-  outline: 2px solid rgba(51, 199, 227, 0.72);
+  outline: 2px solid rgba(29, 78, 216, 0.72);
   outline-offset: 2px;
 }
 
@@ -832,9 +845,9 @@ body[data-compare-open="true"] .whatsapp-floating-btn {
 }
 
 .vehicle-card {
-  border: 1px solid rgba(171, 134, 104, 0.44);
-  background: linear-gradient(180deg, rgba(255, 252, 248, 0.97), rgba(246, 236, 226, 0.97));
-  box-shadow: 0 10px 22px rgba(75, 131, 162, 0.11);
+  border: 1px solid rgba(191, 219, 254, 0.95);
+  background: linear-gradient(180deg, #ffffff 0%, #f5f9ff 100%);
+  box-shadow: 0 14px 28px rgba(15, 44, 107, 0.08);
   transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
 }
 

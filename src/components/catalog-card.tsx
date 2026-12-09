@@ -342,14 +342,14 @@ function SpecIcon({
 }) {
   if (icon === "point") {
     return (
-      <svg viewBox="0 0 20 20" className="h-4 w-4 text-[#7a624f]" aria-hidden="true">
+      <svg viewBox="0 0 20 20" className="h-4 w-4 text-[#1d4ed8]" aria-hidden="true">
         <circle cx="10" cy="10" r="2.2" fill="currentColor" />
       </svg>
     );
   }
   if (icon === "km") {
     return (
-      <svg viewBox="0 0 20 20" className="h-4 w-4 text-[#7a624f]" fill="none" aria-hidden="true">
+      <svg viewBox="0 0 20 20" className="h-4 w-4 text-[#1d4ed8]" fill="none" aria-hidden="true">
         <circle cx="10" cy="10" r="6.8" stroke="currentColor" strokeWidth="1.6" />
         <path d="M10 10 13.5 8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
         <circle cx="10" cy="10" r="1.1" fill="currentColor" />
@@ -358,7 +358,7 @@ function SpecIcon({
   }
   if (icon === "year") {
     return (
-      <svg viewBox="0 0 20 20" className="h-4 w-4 text-[#7a624f]" fill="none" aria-hidden="true">
+      <svg viewBox="0 0 20 20" className="h-4 w-4 text-[#1d4ed8]" fill="none" aria-hidden="true">
         <rect x="3.5" y="4.5" width="13" height="11.5" rx="1.8" stroke="currentColor" strokeWidth="1.6" />
         <path d="M6.5 3.5v2M13.5 3.5v2M3.5 8h13" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
       </svg>
@@ -366,7 +366,7 @@ function SpecIcon({
   }
   if (icon === "fuel") {
     return (
-      <svg viewBox="0 0 20 20" className="h-4 w-4 text-[#7a624f]" fill="none" aria-hidden="true">
+      <svg viewBox="0 0 20 20" className="h-4 w-4 text-[#1d4ed8]" fill="none" aria-hidden="true">
         <path d="M4.5 4.5h6v11h-6z" stroke="currentColor" strokeWidth="1.6" />
         <path d="M10.5 7h1.8l1.4 1.6v4.4a1.7 1.7 0 0 0 3.4 0V9.8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
@@ -374,7 +374,7 @@ function SpecIcon({
   }
   if (icon === "engineTest") {
     return (
-      <svg viewBox="0 0 20 20" className="h-4 w-4 text-[#7a624f]" fill="none" aria-hidden="true">
+      <svg viewBox="0 0 20 20" className="h-4 w-4 text-[#1d4ed8]" fill="none" aria-hidden="true">
         <rect x="3.5" y="7" width="9.8" height="6" rx="1.2" stroke="currentColor" strokeWidth="1.6" />
         <path d="M13.3 8.4h2.2M13.3 11.6h2.2M6.4 7V5.4M10.4 7V5.4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
       </svg>
@@ -382,21 +382,21 @@ function SpecIcon({
   }
   if (icon === "movementTest") {
     return (
-      <svg viewBox="0 0 20 20" className="h-4 w-4 text-[#7a624f]" fill="none" aria-hidden="true">
+      <svg viewBox="0 0 20 20" className="h-4 w-4 text-[#1d4ed8]" fill="none" aria-hidden="true">
         <path d="M4 10h9.8M10.8 6l3.5 4-3.5 4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
     );
   }
   if (icon === "conditioned") {
     return (
-      <svg viewBox="0 0 20 20" className="h-4 w-4 text-[#7a624f]" fill="none" aria-hidden="true">
+      <svg viewBox="0 0 20 20" className="h-4 w-4 text-[#1d4ed8]" fill="none" aria-hidden="true">
         <path d="M4.2 10.2h11.6M10.5 4.4c2.8.2 5 2.5 5 5.3 0 2.9-2.3 5.3-5.3 5.3-2.8 0-5.1-2.2-5.3-5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
       </svg>
     );
   }
   if (icon === "singleOwner") {
     return (
-      <svg viewBox="0 0 20 20" className="h-4 w-4 text-[#7a624f]" fill="none" aria-hidden="true">
+      <svg viewBox="0 0 20 20" className="h-4 w-4 text-[#1d4ed8]" fill="none" aria-hidden="true">
         <circle cx="10" cy="6.5" r="2.3" stroke="currentColor" strokeWidth="1.6" />
         <path d="M5 15.3c.6-2.1 2.5-3.6 5-3.6s4.4 1.5 5 3.6" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
       </svg>
@@ -404,14 +404,14 @@ function SpecIcon({
   }
   if (icon === "airConditioning") {
     return (
-      <svg viewBox="0 0 20 20" className="h-4 w-4 text-[#7a624f]" fill="none" aria-hidden="true">
+      <svg viewBox="0 0 20 20" className="h-4 w-4 text-[#1d4ed8]" fill="none" aria-hidden="true">
         <path d="M5 6.5h10M10 4.5v2M7.2 10.2l2.8-1.7 2.8 1.7M10 8.5V15.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
     );
   }
   if (icon === "keys") {
     return (
-      <svg viewBox="0 0 20 20" className="h-4 w-4 text-[#7a624f]" fill="none" aria-hidden="true">
+      <svg viewBox="0 0 20 20" className="h-4 w-4 text-[#1d4ed8]" fill="none" aria-hidden="true">
         <circle cx="7" cy="10" r="2.5" stroke="currentColor" strokeWidth="1.6" />
         <path d="M9.5 10h6M13.5 10v1.8M15.5 10v1.2" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
       </svg>
@@ -419,7 +419,7 @@ function SpecIcon({
   }
   if (icon === "traction") {
     return (
-      <svg viewBox="0 0 20 20" className="h-4 w-4 text-[#7a624f]" fill="none" aria-hidden="true">
+      <svg viewBox="0 0 20 20" className="h-4 w-4 text-[#1d4ed8]" fill="none" aria-hidden="true">
         <circle cx="6" cy="14" r="1.7" stroke="currentColor" strokeWidth="1.6" />
         <circle cx="14" cy="14" r="1.7" stroke="currentColor" strokeWidth="1.6" />
         <path d="M5.5 12h9l-1-3.2H7.1L5.5 12Z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
@@ -428,14 +428,14 @@ function SpecIcon({
   }
   if (icon === "airbags") {
     return (
-      <svg viewBox="0 0 20 20" className="h-4 w-4 text-[#7a624f]" fill="none" aria-hidden="true">
+      <svg viewBox="0 0 20 20" className="h-4 w-4 text-[#1d4ed8]" fill="none" aria-hidden="true">
         <circle cx="8.2" cy="7" r="2" stroke="currentColor" strokeWidth="1.6" />
         <path d="M4.8 14.8c.4-2 1.9-3.4 3.9-3.7M10.8 12.2h4.4M13 9.5v5.4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
       </svg>
     );
   }
   return (
-    <svg viewBox="0 0 20 20" className="h-4 w-4 text-[#7a624f]" fill="none" aria-hidden="true">
+    <svg viewBox="0 0 20 20" className="h-4 w-4 text-[#1d4ed8]" fill="none" aria-hidden="true">
       <path d="M4.5 4.5v11M8 4.5v11M12 4.5v11M15.5 4.5v11" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
       <circle cx="4.5" cy="10" r="1.3" fill="currentColor" />
       <circle cx="8" cy="10" r="1.3" fill="currentColor" />
@@ -571,7 +571,7 @@ export function CatalogCard({
   };
 
   return (
-    <article className="group vehicle-card flex h-full w-full flex-col overflow-hidden rounded-3xl border border-[#cbd5e1] bg-[#f8fafc] text-left shadow-[0_10px_26px_rgba(73,46,26,0.08)] transition duration-300 hover:-translate-y-1 hover:border-cyan-200/80 hover:shadow-[0_16px_34px_rgba(73,46,26,0.16)] max-md:hover:translate-y-0 max-md:active:scale-[0.995]">
+    <article className="group vehicle-card flex h-full w-full flex-col overflow-hidden rounded-3xl border border-[#cbd5e1] bg-[#f8fafc] text-left shadow-[0_10px_26px_rgba(16,40,74,0.08)] transition duration-300 hover:-translate-y-1 hover:border-cyan-200/80 hover:shadow-[0_16px_34px_rgba(16,40,74,0.14)] max-md:hover:translate-y-0 max-md:active:scale-[0.995]">
       <div
         role="button"
         tabIndex={0}
@@ -593,7 +593,7 @@ export function CatalogCard({
           <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-black/10 to-transparent" />
           <div className="absolute left-3 top-3 flex max-w-[calc(100%-1.5rem)] flex-wrap gap-1">
             {item.view3dUrl ? (
-              <span className="rounded-full border border-cyan-200/70 bg-[#3d2518]/90 px-2.5 py-1 text-[10px] font-semibold tracking-wide text-white">3D</span>
+              <span className="rounded-full border border-cyan-200/70 bg-[#123a8a]/90 px-2.5 py-1 text-[10px] font-semibold tracking-wide text-white">3D</span>
             ) : null}
             {priceLabel && promoEnabled ? (
               <span className="rounded-full bg-rose-600 px-2.5 py-1 text-[10px] font-semibold tracking-wide text-white">

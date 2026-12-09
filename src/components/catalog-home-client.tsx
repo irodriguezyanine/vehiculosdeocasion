@@ -2337,7 +2337,7 @@ function FeaturedStrip({ items, onOpenVehicle }: FeaturedStripProps) {
       <div className="mb-4 flex items-center justify-between">
         <div>
           <p className="premium-kicker">Selecciones premium</p>
-          <h2 className="text-2xl font-bold text-[#2f1e13]">Vitrina destacada</h2>
+          <h2 className="text-2xl font-bold text-[#10284a]">Vitrina destacada</h2>
         </div>
         <p className="mobile-scroll-hint hidden sm:block">Desliza con mouse o flechas</p>
         <p className="mobile-scroll-hint sm:hidden">Desliza para ver mas</p>
@@ -2507,8 +2507,8 @@ function MinimizableSectionHeader({
   countLabel = "publicaciones",
   isMinimized,
   onToggleMinimize,
-  titleClassName = "text-2xl font-bold text-[#2f1e13]",
-  subtitleClassName = "mt-1 text-sm text-[#6f563f]",
+  titleClassName = "text-2xl font-bold text-[#10284a]",
+  subtitleClassName = "mt-1 text-sm text-[#3b5f93]",
   trailing,
 }: MinimizableSectionHeaderProps) {
   return (
@@ -2519,7 +2519,7 @@ function MinimizableSectionHeader({
     >
       <div className="min-w-0 flex-1">
         {isMinimized ? (
-          <h2 className="text-xl font-bold text-[#2f1e13]">{title}</h2>
+          <h2 className="text-xl font-bold text-[#10284a]">{title}</h2>
         ) : (
           <>
             {kicker ? <p className="premium-kicker">{kicker}</p> : null}
@@ -2857,7 +2857,7 @@ function Section({
       />
 
       {isMinimized ? null : items.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-cyan-200/70 bg-[#f0f9ff] p-6 text-sm text-[#7a614d]">
+        <div className="rounded-2xl border border-dashed border-cyan-200/70 bg-[#f0f9ff] p-6 text-sm text-[#3b5f93]">
           No encontramos unidades en esta seccion. Prueba limpiar filtros o cambiar el tipo de vehiculo.
         </div>
       ) : (
@@ -2956,7 +2956,7 @@ function UpcomingAuctionsSection({
         {visibleGroups.map(({ auction, items }) => (
           <div key={auction.id}>
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-cyan-200/70 bg-[#e0f2fe] px-3 py-2">
-              <h3 className="text-base font-semibold text-[#62391f]">{auction.name}</h3>
+              <h3 className="text-base font-semibold text-[#10284a]">{auction.name}</h3>
               <span className="rounded-full border border-cyan-200/70 bg-[#f0f9ff] px-3 py-1 text-xs font-semibold text-[#0e7490]">
                 {formatAuctionDateLabel(auction.date)}  ·  {items.length} vehiculos
               </span>
@@ -11168,7 +11168,7 @@ export function CatalogHomeClient({ feed, initialConfig, scrollToCatalogOnLoad =
                 viewBox="0 0 20 20"
                 fill="none"
                 aria-hidden="true"
-                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-amber-200"
+                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#ffe14a]"
               >
                 <path d="M13.5 13.5L17 17" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
                 <circle cx="8.75" cy="8.75" r="5.75" stroke="currentColor" strokeWidth="1.8" />
@@ -11180,7 +11180,7 @@ export function CatalogHomeClient({ feed, initialConfig, scrollToCatalogOnLoad =
                   trackEvent("home_search_change", { query: event.target.value });
                 }}
                 placeholder="Buscar marca, modelo o categoria..."
-                className="ui-focus w-full rounded-xl border border-cyan-200/70 bg-[#4a3020] py-3 pl-10 pr-20 text-base font-medium text-cyan-50 shadow-sm placeholder:text-amber-200/80 md:pr-24 md:text-sm"
+                className="ui-focus w-full rounded-xl border border-cyan-200/70 bg-[#0c2d6e] py-3 pl-10 pr-20 text-base font-medium text-cyan-50 shadow-sm placeholder:text-white/55 md:pr-24 md:text-sm"
                 aria-label="Buscar vehiculos por marca, modelo o categoria"
                 type="search"
                 inputMode="search"
@@ -11194,7 +11194,7 @@ export function CatalogHomeClient({ feed, initialConfig, scrollToCatalogOnLoad =
                     setHomeSearchTerm("");
                     trackEvent("home_search_clear");
                   }}
-                  className="ui-focus touch-target absolute right-2 top-1/2 -translate-y-1/2 rounded-md border border-cyan-200/70 bg-[#5a3a25] px-2 py-1 text-[11px] font-semibold text-cyan-50 hover:bg-[#6a452c] md:px-2.5 md:py-1.5 md:text-xs"
+                  className="ui-focus touch-target absolute right-2 top-1/2 -translate-y-1/2 rounded-md border border-cyan-200/70 bg-[#123a8a] px-2 py-1 text-[11px] font-semibold text-cyan-50 hover:bg-[#1d4ed8] md:px-2.5 md:py-1.5 md:text-xs"
                 >
                   Limpiar
                 </button>
@@ -11208,8 +11208,8 @@ export function CatalogHomeClient({ feed, initialConfig, scrollToCatalogOnLoad =
                 }}
                 className={`ui-focus shrink-0 flex h-11 w-11 items-center justify-center rounded-lg border transition ${
                   showHomeFiltersPanel || quickFilters.length > 0 || homeSort !== "recomendado"
-                    ? "border-cyan-200 bg-cyan-600 text-cyan-50"
-                    : "border-cyan-200/70 bg-[#5a3a25] text-cyan-50 hover:bg-[#6a452c]"
+                    ? "border-[#ffe14a] bg-[#ffe14a] text-[#10284a]"
+                    : "border-[#f5c400] bg-[#f5c400] text-[#10284a] hover:bg-[#ffe14a]"
                 }`}
                 aria-label="Abrir filtros y orden"
                 aria-expanded={showHomeFiltersPanel}
@@ -11229,8 +11229,8 @@ export function CatalogHomeClient({ feed, initialConfig, scrollToCatalogOnLoad =
                 disabled={isDownloadingCalendarPdf}
                 className={`ui-focus flex h-11 w-11 items-center justify-center rounded-lg border transition ${
                   isDownloadingCalendarPdf
-                    ? "cursor-wait border-cyan-200/50 bg-[#5a3a25] text-amber-200/70"
-                    : "border-cyan-200 bg-cyan-600 text-cyan-50 hover:bg-cyan-500"
+                    ? "cursor-wait border-cyan-200/50 bg-[#123a8a] text-white/60"
+                    : "border-[#f5c400] bg-[#f5c400] text-[#10284a] hover:bg-[#ffe14a]"
                 }`}
                 title="Descargar PDF del catalogo visible"
                 aria-label={isDownloadingCalendarPdf ? "Generando PDF del catalogo" : "Descargar PDF del catalogo"}
@@ -11252,8 +11252,8 @@ export function CatalogHomeClient({ feed, initialConfig, scrollToCatalogOnLoad =
             disabled={isDownloadingCalendarPdf}
             className={`ui-focus mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-lg border px-3 py-2.5 text-xs font-semibold transition md:hidden ${
               isDownloadingCalendarPdf
-                ? "cursor-wait border-cyan-200/50 bg-[#5a3a25] text-amber-200/70"
-                : "border-cyan-200 bg-cyan-600 text-cyan-50 hover:bg-cyan-500"
+                ? "cursor-wait border-cyan-200/50 bg-[#123a8a] text-white/60"
+                : "border-[#f5c400] bg-[#f5c400] text-[#10284a] hover:bg-[#ffe14a]"
             }`}
             title="Descargar PDF profesional del calendario visible"
           >
@@ -11267,7 +11267,7 @@ export function CatalogHomeClient({ feed, initialConfig, scrollToCatalogOnLoad =
           <div className="mt-3 border-t border-cyan-200/40 pt-3">
             {config.homeLayout.showSortSelector ? (
               <>
-                <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-amber-200/80">
+                <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#ffe14a]">
                   Ordenar por
                 </p>
                 <div className="mb-3 flex flex-wrap items-center gap-2">
@@ -11282,7 +11282,7 @@ export function CatalogHomeClient({ feed, initialConfig, scrollToCatalogOnLoad =
                       className={`ui-focus min-h-10 shrink-0 rounded-full border px-3 py-2 text-xs font-semibold transition ${
                         homeSort === value
                           ? "border-cyan-200 bg-cyan-600 text-cyan-50"
-                          : "border-cyan-200/70 bg-[#5a3a25] text-cyan-100 hover:bg-[#6a452c]"
+                          : "border-cyan-200/70 bg-[#123a8a] text-cyan-100 hover:bg-[#1d4ed8]"
                       }`}
                     >
                       {label}
@@ -11293,7 +11293,7 @@ export function CatalogHomeClient({ feed, initialConfig, scrollToCatalogOnLoad =
             ) : null}
             {config.homeLayout.showQuickFilters ? (
               <>
-                <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-amber-200/80">
+                <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#ffe14a]">
                   Filtros rapidos
                 </p>
                 <div className="flex flex-wrap items-center gap-2">
@@ -11305,7 +11305,7 @@ export function CatalogHomeClient({ feed, initialConfig, scrollToCatalogOnLoad =
                       className={`ui-focus min-h-10 shrink-0 rounded-full border px-3 py-2 text-xs font-semibold transition ${
                         quickFilters.includes(id as QuickFilterId)
                           ? "border-cyan-200 bg-cyan-600 text-cyan-50"
-                          : "border-cyan-200/70 bg-[#5a3a25] text-cyan-100 hover:bg-[#6a452c]"
+                          : "border-cyan-200/70 bg-[#123a8a] text-cyan-100 hover:bg-[#1d4ed8]"
                       }`}
                     >
                       {label}
@@ -11334,7 +11334,7 @@ export function CatalogHomeClient({ feed, initialConfig, scrollToCatalogOnLoad =
               <button
                 type="button"
                 onClick={() => setQuickFilters([])}
-                className="ui-focus rounded border border-cyan-200/70 px-2 py-1 text-xs text-cyan-100 hover:bg-[#5a3a25]"
+                className="ui-focus rounded border border-cyan-200/70 px-2 py-1 text-xs text-cyan-100 hover:bg-[#123a8a]"
               >
                 Limpiar filtros
               </button>
@@ -11861,10 +11861,10 @@ export function CatalogHomeClient({ feed, initialConfig, scrollToCatalogOnLoad =
                   </button>
                 </div>
                 {selectedVehiclePriceLabel ? (
-                  <div className="w-full rounded-2xl border border-[#d5e8ee] bg-white px-3.5 py-2.5 shadow-[0_8px_18px_rgba(15,76,92,0.06)] md:min-w-[24rem]">
+                  <div className="w-full rounded-2xl border border-[#dbe7ff] bg-white px-3.5 py-2.5 shadow-[0_8px_18px_rgba(16,40,74,0.06)] md:min-w-[24rem]">
                     <div className="grid grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)] gap-3">
                       <div className="min-w-0">
-                        <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#5b8a97]">Precio</p>
+                        <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#1d4ed8]">Precio</p>
                         {selectedVehiclePromoMeta.promoEnabled && selectedVehicleOverride?.promoPrice?.trim() ? (
                           <p className="mt-1 text-xs font-semibold tabular-nums text-slate-400 line-through">{selectedVehiclePriceLabel}</p>
                         ) : null}
@@ -11872,7 +11872,7 @@ export function CatalogHomeClient({ feed, initialConfig, scrollToCatalogOnLoad =
                           className={`mt-0.5 text-[1.35rem] font-extrabold leading-none tabular-nums tracking-tight ${
                             selectedVehiclePromoMeta.promoEnabled && selectedVehicleOverride?.promoPrice?.trim()
                               ? "text-rose-700"
-                              : "text-[#0f4c5c]"
+                              : "text-[#123a8a]"
                           }`}
                         >
                           {(selectedVehiclePromoMeta.promoEnabled && selectedVehicleOverride?.promoPrice?.trim()) ||
@@ -11922,7 +11922,7 @@ export function CatalogHomeClient({ feed, initialConfig, scrollToCatalogOnLoad =
                     <button
                       type="button"
                       onClick={() => setShowVehicle3d((current) => !current)}
-                      className="ui-focus absolute bottom-3 right-3 rounded-full bg-[#0f4c5c]/90 px-3 py-1.5 text-xs font-semibold text-white shadow"
+                      className="ui-focus absolute bottom-3 right-3 rounded-full bg-[#123a8a]/90 px-3 py-1.5 text-xs font-semibold text-white shadow"
                       title={showVehicle3d ? "Ver fotos" : "Visor 3D"}
                       aria-label={showVehicle3d ? "Ver fotos" : "Visor 3D"}
                     >
@@ -11985,7 +11985,7 @@ export function CatalogHomeClient({ feed, initialConfig, scrollToCatalogOnLoad =
                     </button>
                   ) : null}
                 </div>
-                <div className="vehicle-tab-rail-shell sticky top-0 z-10 -mx-1 mb-3 bg-gradient-to-b from-[#faf6f1] via-[#faf6f1]/95 to-transparent pb-1 pt-0.5 backdrop-blur-sm md:static md:mx-0 md:bg-transparent md:backdrop-blur-none">
+                <div className="vehicle-tab-rail-shell sticky top-0 z-10 -mx-1 mb-3 bg-gradient-to-b from-[#f7fbff] via-[#f7fbff]/95 to-transparent pb-1 pt-0.5 backdrop-blur-sm md:static md:mx-0 md:bg-transparent md:backdrop-blur-none">
                   <div className="vehicle-tab-rail" role="tablist" aria-label="Secciones del vehiculo">
                     {selectedVehicleTabs.map((tab) => (
                       <button

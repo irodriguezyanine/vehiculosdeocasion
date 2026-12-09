@@ -34,10 +34,10 @@ function MapModal({ location, onClose }: { location: SiteLocation; onClose: () =
         role="dialog"
         aria-modal="true"
         aria-label={`Mapa — ${location.label}`}
-        className="site-map-modal w-full max-w-3xl overflow-hidden rounded-2xl border border-cyan-200/40 bg-[#fffaf5] shadow-2xl"
+        className="site-map-modal w-full max-w-3xl overflow-hidden rounded-2xl border border-cyan-200/40 bg-white shadow-2xl"
         onClick={(event) => event.stopPropagation()}
       >
-        <div className="flex items-start justify-between gap-3 border-b border-cyan-200/60 bg-[#f8efe4] px-4 py-3 sm:px-5">
+        <div className="flex items-start justify-between gap-3 border-b border-cyan-200/60 bg-[#f7fbff] px-4 py-3 sm:px-5">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wide text-cyan-900">{location.label}</p>
             <p className="mt-0.5 text-sm font-semibold text-[#0f172a]">{location.addressLine}</p>
@@ -45,7 +45,7 @@ function MapModal({ location, onClose }: { location: SiteLocation; onClose: () =
           <button
             type="button"
             onClick={onClose}
-            className="ui-focus inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-cyan-200/70 bg-white text-[#5c3a22] transition hover:bg-cyan-50"
+            className="ui-focus inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-cyan-200/70 bg-white text-[#123a8a] transition hover:bg-cyan-50"
             aria-label="Cerrar mapa"
           >
             ×
@@ -223,7 +223,7 @@ export function SiteFooter() {
           </div>
         </div>
 
-        <div className="border-t border-[#3d2818]/20 bg-[#0f172a] px-4 py-4 text-center text-xs leading-relaxed text-stone-300 sm:px-6">
+        <div className="border-t border-white/10 bg-[#0a1f4d] px-4 py-4 text-center text-xs leading-relaxed text-blue-100 sm:px-6">
           <p>
             © Copyright {year} {SITE_LEGAL_NAME}. All Rights Reserved.
           </p>

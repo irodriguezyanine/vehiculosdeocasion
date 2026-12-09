@@ -121,10 +121,10 @@ export function ManualPublicationModal({
         role="dialog"
         aria-modal="true"
         aria-label={isEditMode ? "Editar publicacion" : "Crear nueva publicacion"}
-        className="manual-publication-modal flex max-h-[94vh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-cyan-200/50 bg-[#fffaf5] shadow-2xl"
+        className="manual-publication-modal flex max-h-[94vh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-cyan-200/50 bg-white shadow-2xl"
         onClick={(event) => event.stopPropagation()}
       >
-        <header className="border-b border-cyan-200/60 bg-gradient-to-r from-[#f8efe4] to-[#f0f9ff] px-5 py-4">
+        <header className="border-b border-cyan-200/60 bg-gradient-to-r from-[#f7fbff] to-white px-5 py-4">
           <div className="flex items-start justify-between gap-3">
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.16em] text-cyan-900">
@@ -614,7 +614,7 @@ export function ManualPublicationModal({
           ) : null}
         </div>
 
-        <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-cyan-200/60 bg-[#f8efe4] px-5 py-4">
+        <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-cyan-200/60 bg-[#f7fbff] px-5 py-4">
           <p className="text-xs text-slate-600">
             {isEditMode
               ? "Los cambios se guardan en la configuracion global del inventario."

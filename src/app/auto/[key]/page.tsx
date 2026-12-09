@@ -170,7 +170,7 @@ export default async function VehicleSeoPage({ params }: PageProps) {
           <div className="flex flex-wrap gap-3">
             <Link
               href={catalogLink}
-              className="inline-flex rounded-lg bg-[#33c7e3] px-4 py-2 font-medium text-white hover:bg-[#744628]"
+              className="inline-flex rounded-lg bg-[#1d4ed8] px-4 py-2 font-medium text-white hover:bg-[#123a8a]"
             >
               Ver ficha completa en catálogo
             </Link>

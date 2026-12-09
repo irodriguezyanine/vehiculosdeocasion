@@ -9027,7 +9027,7 @@ export function CatalogHomeClient({ feed, initialConfig, scrollToCatalogOnLoad =
 
   return (
     <main
-      className={`premium-bg min-h-screen text-[#2d2118] ${
+      className={`premium-bg min-h-screen text-[#10284a] ${
         showPublicHome ? "front-public overflow-x-hidden" : "admin-editor-mode overflow-visible"
       }`}
     >
@@ -11390,9 +11390,9 @@ export function CatalogHomeClient({ feed, initialConfig, scrollToCatalogOnLoad =
             />
             {config.homeLayout.showHeroChips ? (
             <div className={`mt-4 flex flex-wrap gap-2 ${config.homeLayout.heroAlignment === "center" ? "justify-center" : ""}`}>
-              <span className="hero-video-chip rounded-full border px-3 py-1 text-xs font-semibold">Visor 3D</span>
-              <span className="hero-video-chip rounded-full border px-3 py-1 text-xs font-semibold">Seleccion curada</span>
-              <span className="hero-video-chip rounded-full border px-3 py-1 text-xs font-semibold">Trazabilidad tecnica</span>
+              <span className="hero-video-chip rounded-full border px-3 py-1 text-xs font-semibold">Compra segura</span>
+              <span className="hero-video-chip rounded-full border px-3 py-1 text-xs font-semibold">Remates transparentes</span>
+              <span className="hero-video-chip rounded-full border px-3 py-1 text-xs font-semibold">Asesoría personalizada</span>
             </div>
             ) : null}
             {config.homeLayout.showHeroCtas ? (
@@ -11403,10 +11403,10 @@ export function CatalogHomeClient({ feed, initialConfig, scrollToCatalogOnLoad =
             </div>
             ) : null}
             <div className={`hero-video-countdown mt-4 inline-flex w-fit flex-wrap items-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold ${config.homeLayout.heroAlignment === "center" ? "mx-auto justify-center" : ""}`}>
-              <span>Atencion comercial activa</span>
-              <span className="text-amber-200/80">-</span>
-              <span>Respuesta directa por WhatsApp</span>
-              <span className="text-amber-200/80">-</span>
+              <span>Atención comercial exclusiva</span>
+              <span className="text-[#1d4ed8]">|</span>
+              <span>Requiere directa por WhatsApp</span>
+              <span className="text-[#1d4ed8]">|</span>
               <span>{formatDateDash(new Date())}</span>
             </div>
             </div>

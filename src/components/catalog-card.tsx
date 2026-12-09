@@ -702,7 +702,7 @@ export function CatalogCard({
           </div>
 
           {vehicleSpecs.length > 0 ? (
-            <div className="rounded-xl border border-cyan-200/60 bg-gradient-to-b from-[#fdfaf5] to-[#f8f1e7] p-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.75)] max-md:p-1.5">
+            <div className="rounded-xl border border-cyan-200/60 bg-gradient-to-b from-white to-[#f3f7fd] p-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.75)] max-md:p-1.5">
               <div className="grid grid-cols-2 gap-x-2 gap-y-1.5 text-sm text-[#4f5a66] max-md:gap-x-1.5 max-md:gap-y-1">
               {vehicleSpecs.map((spec) => (
                 <div
@@ -721,20 +721,20 @@ export function CatalogCard({
           {(item.lot || formattedDate || item.location || upcomingAuctionLabel) ? (
             <div className="flex min-w-0 flex-wrap content-start gap-2 text-xs text-[#475569]">
               {item.lot ? (
-                <span className="max-w-full truncate rounded-full border border-cyan-200/60 bg-[#f4ebe2] px-2.5 py-1">Lote {item.lot}</span>
+                <span className="max-w-full truncate rounded-full border border-cyan-200/60 bg-[#eef4ff] px-2.5 py-1">Lote {item.lot}</span>
               ) : null}
               {formattedDate ? (
-                <span className="max-w-full truncate rounded-full border border-cyan-200/60 bg-[#f4ebe2] px-2.5 py-1">
+                <span className="max-w-full truncate rounded-full border border-cyan-200/60 bg-[#eef4ff] px-2.5 py-1">
                   Fecha {formattedDate}
                 </span>
               ) : null}
               {item.location ? (
-                <span className="max-w-full truncate rounded-full border border-cyan-200/60 bg-[#f4ebe2] px-2.5 py-1">
+                <span className="max-w-full truncate rounded-full border border-cyan-200/60 bg-[#eef4ff] px-2.5 py-1">
                   {shortText(item.location, 35)}
                 </span>
               ) : null}
               {upcomingAuctionLabel ? (
-                <span className="max-w-full truncate rounded-full border border-cyan-200/70 bg-[#eddccf] px-2.5 py-1 font-semibold text-[#155e75]">
+                <span className="max-w-full truncate rounded-full border border-cyan-200/70 bg-[#fff6cc] px-2.5 py-1 font-semibold text-[#10284a]">
                   {shortText(`Categoria: ${upcomingAuctionLabel}`, 38)}
                 </span>
               ) : null}
@@ -761,12 +761,12 @@ export function CatalogCard({
                 </div>
               </div>
             ) : shownPriceLabel ? (
-              <div className="flex items-end justify-between gap-2 rounded-2xl bg-white px-3.5 py-3 shadow-[0_8px_20px_rgba(15,76,92,0.06)] ring-1 ring-[#d5e8ee]">
+              <div className="flex items-end justify-between gap-2 rounded-2xl bg-white px-3.5 py-3 shadow-[0_8px_20px_rgba(16,40,74,0.06)] ring-1 ring-[#dbe7ff]">
                 <div className="min-w-0">
                   {strikePriceLabel ? (
                     <p className="text-xs font-semibold tabular-nums text-slate-400 line-through">{strikePriceLabel}</p>
                   ) : null}
-                  <p className={`text-[1.45rem] font-extrabold leading-none tabular-nums tracking-tight ${promoEnabled && promoPriceFromRaw ? "text-rose-700" : "text-[#0f4c5c]"}`}>
+                  <p className={`text-[1.45rem] font-extrabold leading-none tabular-nums tracking-tight ${promoEnabled && promoPriceFromRaw ? "text-rose-700" : "text-[#123a8a]"}`}>
                     {shownPriceLabel}
                   </p>
                 </div>

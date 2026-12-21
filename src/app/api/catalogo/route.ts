@@ -1,6 +1,6 @@
 import { getCatalogFeed } from "@/lib/catalog";
 
-export const revalidate = 300;
+export const revalidate = 45;
 
 export async function GET() {
   const feed = await getCatalogFeed();

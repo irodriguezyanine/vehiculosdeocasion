@@ -1141,7 +1141,7 @@ function registerGlo3dInventoryMatches(
 async function fetchGlo3dInventoryPayload(
   authHeader: string,
   body: Record<string, unknown>,
-): Promise<{ data: Array<Record<string, unknown>>; remaining: number } | null> {
+): Promise<{ data: Array<Record<string, unknown>>; remaining: number; rateLimited: boolean } | null> {
   const response = await fetch(GLO3D_INVENTORY_POST_URL, {
     method: "POST",
     headers: {
@@ -1152,6 +1152,9 @@ async function fetchGlo3dInventoryPayload(
     body: JSON.stringify(body),
     next: { revalidate: 600 },
   });
+  if (response.status === 429) {
+    return { data: [], remaining: 0, rateLimited: true };
+  }
   if (!response.ok) return null;
 
   const payload = (await response.json()) as {
@@ -1162,6 +1165,7 @@ async function fetchGlo3dInventoryPayload(
   return {
     data: payload.data ?? [],
     remaining: payload.remaining ?? 0,
+    rateLimited: false,
   };
 }
 
@@ -1170,19 +1174,14 @@ async function fetchGlo3dEntryByDirectSearch(
   authHeader: string,
 ): Promise<Glo3dInventoryEntry | undefined> {
   const searchBodies: Array<Record<string, unknown>> = [
-    { pageSize: 50, search: stock },
-    { pageSize: 50, stock_number: stock },
-    { pageSize: 50, stockNumber: stock },
-    { pageSize: 50, query: stock },
-    { pageSize: 50, filter: stock },
-    { pageSize: 50, filters: { search: stock } },
-    { pageSize: 50, filters: { stock_number: stock } },
-    { pageSize: 50, filters: { PPU: stock } },
+    { pageSize: 20, stock_number: stock },
+    { pageSize: 20, search: stock },
   ];
 
   for (const body of searchBodies) {
     const payload = await fetchGlo3dInventoryPayload(authHeader, body);
-    if (!payload || payload.data.length === 0) continue;
+    if (!payload || payload.rateLimited) return undefined;
+    if (payload.data.length === 0) continue;
 
     for (const item of payload.data) {
       const stocks = resolveAllGlo3dStocksFromItem(item);
@@ -1199,6 +1198,8 @@ export type Glo3dLookupOptions = {
   exhaustive?: boolean;
   /** Una página, sin las 8 búsquedas por patente. */
   quick?: boolean;
+  /** Solo busca las patentes pedidas, sin recorrer el inventario completo. */
+  targetedOnly?: boolean;
 };
 
 async function fetchGlo3dByStocks(
@@ -1214,7 +1215,13 @@ async function fetchGlo3dByStocks(
   const authHeader = `Basic ${Buffer.from(`${username}:${password}`).toString("base64")}`;
   const targetedLookup =
     !options.quick && (options.exhaustive || stocks.length <= GLO3D_TARGETED_LOOKUP_THRESHOLD);
-  const maxPages = options.quick ? 1 : targetedLookup ? GLO3D_EXHAUSTIVE_MAX_PAGES : GLO3D_MAX_PAGES;
+  const maxPages = options.targetedOnly
+    ? 0
+    : options.quick
+      ? 1
+      : targetedLookup
+        ? GLO3D_EXHAUSTIVE_MAX_PAGES
+        : GLO3D_MAX_PAGES;
 
   let page = 0;
   while (page < maxPages && pending.size > 0) {
@@ -1222,7 +1229,7 @@ async function fetchGlo3dByStocks(
       authHeader,
       page === 0 ? { pageSize: 200 } : { page, pageSize: 200 },
     );
-    if (!payload) break;
+    if (!payload || payload.rateLimited) break;
 
     for (const item of payload.data) {
       registerGlo3dInventoryMatches(item, pending, resolved);
@@ -1232,7 +1239,7 @@ async function fetchGlo3dByStocks(
     page += 1;
   }
 
-  if (pending.size > 0 && targetedLookup && !options.quick) {
+  if (pending.size > 0 && (options.targetedOnly || (targetedLookup && !options.quick))) {
     for (const stock of [...pending]) {
       const entry = await fetchGlo3dEntryByDirectSearch(stock, authHeader);
       if (!entry) continue;
@@ -1636,6 +1643,32 @@ function itemHasPublicPhoto(item: CatalogItem): boolean {
   return Boolean(item.thumbnail && !isPlaceholderCatalogThumbnail(item.thumbnail));
 }
 
+async function persistRecoveredCatalogPhotos(items: CatalogItem[], stocks: Set<string>): Promise<void> {
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ?? process.env.VITE_SUPABASE_URL;
+  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!supabaseUrl || !serviceRoleKey || stocks.size === 0) return;
+
+  const supabase = createClient(supabaseUrl, serviceRoleKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+
+  for (const item of items) {
+    const stock = getItemStock(item);
+    if (!stock || !stocks.has(stock) || !itemHasPublicPhoto(item)) continue;
+    const inventarioId = typeof item.raw.id === "string" ? item.raw.id : "";
+    const thumb = item.thumbnail ?? item.images[0] ?? "";
+    if (!inventarioId || !thumb.startsWith("http")) continue;
+    const glo3dId = extractGlo3dId(item.view3dUrl);
+    const patch: Record<string, unknown> = {
+      foto_portada: thumb,
+      imagenes: item.images.length > 0 ? item.images : [thumb],
+    };
+    if (glo3dId) patch.glo3d_id = glo3dId;
+    const { error } = await supabase.from("inventario").update(patch).eq("id", inventarioId);
+    if (error) console.warn("[catalog] No se pudo guardar foto", stock, error.message);
+  }
+}
+
 async function fillMissingPhotos(items: CatalogItem[]): Promise<CatalogItem[]> {
   const missing = items
     .filter((item) => {
@@ -1650,11 +1683,15 @@ async function fillMissingPhotos(items: CatalogItem[]): Promise<CatalogItem[]> {
   );
   if (stocks.length === 0) return items;
   const glo3dMap = await withTimeout(
-    fetchGlo3dByStocks(stocks, { exhaustive: stocks.length <= 24 }),
-    8000,
+    fetchGlo3dByStocks(stocks, { targetedOnly: true }),
+    12000,
     new Map<string, Glo3dInventoryEntry>(),
   );
-  return mergeGlo3dLookupIntoCatalogItems(items, glo3dMap);
+  const filled = mergeGlo3dLookupIntoCatalogItems(items, glo3dMap);
+  if (glo3dMap.size > 0) {
+    await persistRecoveredCatalogPhotos(filled, new Set(glo3dMap.keys()));
+  }
+  return filled;
 }
 
 async function loadPublicCatalogFeed(): Promise<CatalogFeed> {
@@ -1693,7 +1730,7 @@ async function loadPublicCatalogFeed(): Promise<CatalogFeed> {
   }
 }
 
-const loadPublicCatalogFeedCached = unstable_cache(loadPublicCatalogFeed, ["vdo-public-catalog-v4"], {
+const loadPublicCatalogFeedCached = unstable_cache(loadPublicCatalogFeed, ["vdo-public-catalog-v5"], {
   revalidate: 45,
 });
 

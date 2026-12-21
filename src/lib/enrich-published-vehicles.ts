@@ -119,7 +119,11 @@ function enrichDetailsFromCatalogItem(
 
   const images = item.images.filter((url) => url.startsWith("http"));
   const resolvedThumbnail = resolveCatalogItemThumbnail(item);
-  if (isPlaceholderThumbnail(merged.thumbnail) && resolvedThumbnail) {
+  if (
+    (isPlaceholderThumbnail(merged.thumbnail) ||
+      /blob\.core\.windows\.net|vehiculoschocadosimages/i.test(merged.thumbnail ?? "")) &&
+    resolvedThumbnail
+  ) {
     merged.thumbnail = resolvedThumbnail;
   } else if (!merged.thumbnail?.trim() && (item.thumbnail || images[0])) {
     merged.thumbnail = item.thumbnail ?? images[0];
@@ -127,7 +131,10 @@ function enrichDetailsFromCatalogItem(
   if (!merged.view3dUrl?.trim() && item.view3dUrl?.trim()) {
     merged.view3dUrl = item.view3dUrl.trim();
   }
-  if (!merged.imagesCsv?.trim() && images.length > 0) {
+  if (
+    (!merged.imagesCsv?.trim() || /blob\.core\.windows\.net|vehiculoschocadosimages/i.test(merged.imagesCsv)) &&
+    images.length > 0
+  ) {
     merged.imagesCsv = images.join(", ");
   }
   if (!merged.patente?.trim()) {

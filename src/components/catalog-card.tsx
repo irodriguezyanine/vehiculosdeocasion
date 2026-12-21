@@ -7,7 +7,12 @@ import {
 } from "react";
 import { getPublicVehicleSubtitle } from "@/lib/public-patent-policy";
 import type { CatalogItem } from "@/types/catalog";
-import { catalogDisplaySrc, resolveCatalogItemThumbnail } from "@/lib/catalog-image";
+import {
+  catalogDisplaySrc,
+  catalogImageCandidates,
+  nextCatalogImageSrc,
+  resolveCatalogItemThumbnail,
+} from "@/lib/catalog-image";
 import { WHATSAPP_API_BASE } from "@/lib/contact";
 import {
   parsePublicationTags,
@@ -461,6 +466,7 @@ export function CatalogCard({
   onInlineSave,
 }: CatalogCardProps) {
   const raw = item.raw as Record<string, unknown>;
+  const coverCandidates = catalogImageCandidates(item);
   const coverCandidate = resolveCatalogItemThumbnail(item) ?? item.thumbnail ?? item.images[0];
   const cover = isLikelyImageUrl(coverCandidate) ? (coverCandidate as string) : "/placeholder-car.svg";
   const [coverSrc, setCoverSrc] = useState(cover);
@@ -588,7 +594,7 @@ export function CatalogCard({
             loading={imageLoading}
             decoding="async"
             fetchPriority={imageLoading === "eager" ? "high" : "low"}
-            onError={() => setCoverSrc("/placeholder-car.svg")}
+            onError={() => setCoverSrc(nextCatalogImageSrc(coverSrc, coverCandidates))}
           />
           <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-black/10 to-transparent" />
           <div className="absolute left-3 top-3 flex max-w-[calc(100%-1.5rem)] flex-wrap gap-1">

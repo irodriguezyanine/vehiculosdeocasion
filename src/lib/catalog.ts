@@ -281,8 +281,8 @@ async function fetchFromTasacionesApi(): Promise<CatalogItem[] | null> {
   endpoint.searchParams.set("linea_negocio", "vehiculos_de_ocasion");
   // Fotos ya guardadas. Sin esto, limit > 50 apaga los medios y la ficha espera AWS/Glo3D.
   endpoint.searchParams.set("incluir_medios", "true");
-  endpoint.searchParams.set("fetch_glo3d", "false");
-  endpoint.searchParams.set("persistir_medios", "false");
+  endpoint.searchParams.set("fetch_glo3d", "true");
+  endpoint.searchParams.set("persistir_medios", "true");
 
   const response = await fetch(endpoint.toString(), {
     method: "GET",
@@ -1073,7 +1073,7 @@ export function resolveCatalogItemThumbnail(item: CatalogItem): string | undefin
     resolveGlo3dThumbnailFromRecord(glo3dRaw),
     getStringFromKeys(raw, ["thumbnail", "thumb", "imagen_principal", "foto_portada"]),
   ];
-
+  const usable: string[] = [];
   for (const candidate of candidates) {
     if (typeof candidate !== "string" || isPlaceholderCatalogThumbnail(candidate)) continue;
     const normalized = candidate.startsWith("//")
@@ -1083,10 +1083,15 @@ export function resolveCatalogItemThumbnail(item: CatalogItem): string | undefin
         : candidate;
     if (!normalized?.startsWith("http")) continue;
     if (!isLikelyCatalogImageUrl(normalized)) continue;
-    return normalized.replace(/\$.*$/, "");
+    const clean = normalized.replace(/\$.*$/, "");
+    if (!usable.includes(clean)) usable.push(clean);
   }
-
-  return undefined;
+  const estable = usable.find(
+    (url) =>
+      !url.toLowerCase().includes("blob.core.windows.net") &&
+      !url.toLowerCase().includes("vehiculoschocadosimages"),
+  );
+  return estable ?? usable[0];
 }
 
 function buildGlo3dInventoryEntryFromRawItem(item: Record<string, unknown>): Glo3dInventoryEntry {
@@ -1272,9 +1277,18 @@ function applyGlo3dEntryToItem(item: CatalogItem, glo3d: Glo3dInventoryEntry): C
           "poster",
         ]) ?? pickString(glo3d.raw, ["thumb_url", "thumbnail", "thumb"]),
       );
-  const mergedImages = item.images.length > 0 ? item.images : glo3dImages;
+  const thumbnailFragil =
+    Boolean(item.thumbnail) &&
+    (/blob\.core\.windows\.net/i.test(item.thumbnail ?? "") ||
+      /vehiculoschocadosimages/i.test(item.thumbnail ?? ""));
+  const mergedImages =
+    item.images.length > 0 && !item.images.every((url) => /blob\.core\.windows\.net|vehiculoschocadosimages/i.test(url))
+      ? item.images
+      : glo3dImages.length > 0
+        ? glo3dImages
+        : item.images;
   const resolvedThumbnail =
-    !isPlaceholderCatalogThumbnail(item.thumbnail) && item.thumbnail
+    !isPlaceholderCatalogThumbnail(item.thumbnail) && item.thumbnail && !thumbnailFragil
       ? item.thumbnail
       : glo3dThumb ?? mergedImages[0];
   return {
@@ -1623,15 +1637,21 @@ function itemHasPublicPhoto(item: CatalogItem): boolean {
 }
 
 async function fillMissingPhotos(items: CatalogItem[]): Promise<CatalogItem[]> {
-  const missing = items.filter((item) => !itemHasPublicPhoto(item)).slice(0, 8);
+  const missing = items
+    .filter((item) => {
+      if (!itemHasPublicPhoto(item)) return true;
+      const thumb = item.thumbnail ?? item.images[0] ?? "";
+      return /blob\.core\.windows\.net|vehiculoschocadosimages/i.test(thumb);
+    })
+    .slice(0, 24);
   if (missing.length === 0) return items;
   const stocks = Array.from(
     new Set(missing.map(getItemStock).filter((value): value is string => !!value)),
   );
   if (stocks.length === 0) return items;
   const glo3dMap = await withTimeout(
-    fetchGlo3dByStocks(stocks, { quick: true }),
-    1800,
+    fetchGlo3dByStocks(stocks, { exhaustive: stocks.length <= 24 }),
+    8000,
     new Map<string, Glo3dInventoryEntry>(),
   );
   return mergeGlo3dLookupIntoCatalogItems(items, glo3dMap);
@@ -1673,8 +1693,8 @@ async function loadPublicCatalogFeed(): Promise<CatalogFeed> {
   }
 }
 
-const loadPublicCatalogFeedCached = unstable_cache(loadPublicCatalogFeed, ["vdo-public-catalog-v3"], {
-  revalidate: 90,
+const loadPublicCatalogFeedCached = unstable_cache(loadPublicCatalogFeed, ["vdo-public-catalog-v4"], {
+  revalidate: 45,
 });
 
 export const getCatalogFeed = cache(async function getCatalogFeed(): Promise<CatalogFeed> {

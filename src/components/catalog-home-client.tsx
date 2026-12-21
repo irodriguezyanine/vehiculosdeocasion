@@ -89,7 +89,11 @@ import {
 } from "@/lib/enrich-published-vehicles";
 import {
   catalogDisplaySrc,
+  catalogImageCandidates,
+  isFragileCatalogThumbnail,
   isPlaceholderCatalogThumbnail,
+  nextCatalogImageSrc,
+  pickBestCatalogThumbnail,
   resolveCatalogItemThumbnail,
   resolveGlo3dThumbnailFromRecord,
 } from "@/lib/catalog-image";
@@ -1945,12 +1949,12 @@ function buildDetailsDraft(item: CatalogItem, override?: EditorVehicleDetails): 
       override?.rutVerificador ??
       String(getLookupValue(lookup, ["rut_verificador", "verifier_rut", "glo3d.rut_verificador"]) ?? ""),
     thumbnail:
-      (override?.thumbnail?.trim() && !isPlaceholderCatalogThumbnail(override.thumbnail)
-        ? override.thumbnail.trim()
-        : undefined) ??
-      resolveCatalogItemThumbnail(item) ??
-      item.thumbnail ??
-      "",
+      pickBestCatalogThumbnail([
+        override?.thumbnail,
+        resolveCatalogItemThumbnail(item),
+        item.thumbnail,
+        ...item.images,
+      ]) ?? "",
     view3dUrl: override?.view3dUrl ?? (item.view3dUrl ?? ""),
     imagesCsv: override?.imagesCsv ?? baseImages,
     originalPrice: override?.originalPrice ?? rawPromoMeta.originalPriceLabel ?? "",
@@ -2109,10 +2113,24 @@ function applyDetailsOverride(item: CatalogItem, override?: EditorVehicleDetails
     };
   }
   const images = parseImagesCsv(override.imagesCsv);
-  const resolvedThumbnail = resolveCatalogItemThumbnail(item);
+  const overrideImagesFragiles =
+    images.length > 0 && images.every((url) => isFragileCatalogThumbnail(url));
+  const mergedImages =
+    images.length > 0 && !overrideImagesFragiles
+      ? [...images, ...item.images.filter((url) => !images.includes(url))]
+      : item.images.length > 0
+        ? item.images
+        : images;
+  const resolvedThumbnail = resolveCatalogItemThumbnail({
+    ...item,
+    images: mergedImages,
+    thumbnail: pickBestCatalogThumbnail([override.thumbnail, item.thumbnail, ...mergedImages]) ?? item.thumbnail,
+  });
   const overrideThumbnail = override.thumbnail?.trim();
   const thumbnail =
-    overrideThumbnail && !isPlaceholderCatalogThumbnail(overrideThumbnail)
+    overrideThumbnail &&
+    !isPlaceholderCatalogThumbnail(overrideThumbnail) &&
+    !isFragileCatalogThumbnail(overrideThumbnail)
       ? overrideThumbnail
       : resolvedThumbnail ?? item.thumbnail;
   return {
@@ -2125,7 +2143,7 @@ function applyDetailsOverride(item: CatalogItem, override?: EditorVehicleDetails
     auctionDate: override.auctionDate ?? item.auctionDate,
     thumbnail,
     view3dUrl: override.view3dUrl?.trim() || item.view3dUrl,
-    images: images.length > 0 ? images : item.images,
+    images: mergedImages,
     raw: {
       ...item.raw,
       ...(override.patente ? { patente: override.patente, PPU: override.patente } : {}),
@@ -2401,6 +2419,12 @@ function FeaturedStrip({ items, onOpenVehicle }: FeaturedStripProps) {
                 alt={item.title}
                 className="featured-image"
                 loading="lazy"
+                onError={(event) => {
+                  event.currentTarget.src = nextCatalogImageSrc(
+                    item.thumbnail ?? item.images[0] ?? "",
+                    catalogImageCandidates(item),
+                  );
+                }}
               />
               <div className="featured-overlay" />
               <div className="featured-content">
@@ -3967,6 +3991,22 @@ export function CatalogHomeClient({ feed, initialConfig, scrollToCatalogOnLoad =
     return map;
   }, [items]);
 
+  useEffect(() => {
+    if (!selectedVehicle) return;
+    const fresh =
+      itemsByKey.get(getVehicleKey(selectedVehicle)) ??
+      itemsByKey.get(selectedVehicle.id);
+    if (!fresh) return;
+    if (
+      fresh.thumbnail === selectedVehicle.thumbnail &&
+      fresh.images.join("|") === selectedVehicle.images.join("|") &&
+      fresh.view3dUrl === selectedVehicle.view3dUrl
+    ) {
+      return;
+    }
+    setSelectedVehicle(fresh);
+  }, [itemsByKey, selectedVehicle]);
+
   const existingPatents = useMemo(() => {
     const set = new Set<string>();
     for (const item of items) {
@@ -5358,7 +5398,9 @@ export function CatalogHomeClient({ feed, initialConfig, scrollToCatalogOnLoad =
     const list = [selectedVehicle.thumbnail, ...selectedVehicle.images].filter(
       (entry): entry is string => typeof entry === "string" && entry.startsWith("http"),
     );
-    return Array.from(new Set(list));
+    const unicas = Array.from(new Set(list));
+    const estables = unicas.filter((url) => !isFragileCatalogThumbnail(url));
+    return estables.length > 0 ? estables : unicas;
   }, [selectedVehicle]);
 
   const selectedVehicleMainImage = useMemo(() => {
@@ -9561,7 +9603,10 @@ export function CatalogHomeClient({ feed, initialConfig, scrollToCatalogOnLoad =
                             className="h-full w-full object-cover"
                             loading="lazy"
                             onError={(event) => {
-                              event.currentTarget.src = "/placeholder-car.svg";
+                              event.currentTarget.src = nextCatalogImageSrc(
+                                item.thumbnail ?? item.images[0] ?? "",
+                                catalogImageCandidates(item),
+                              );
                             }}
                           />
                         </div>
@@ -11916,6 +11961,11 @@ export function CatalogHomeClient({ feed, initialConfig, scrollToCatalogOnLoad =
                       className="h-52 w-full object-cover md:h-[420px]"
                       fetchPriority="high"
                       decoding="async"
+                      onError={() => {
+                        setSelectedVehicleImageIndex((current) =>
+                          current + 1 < selectedVehicleGalleryImages.length ? current + 1 : current,
+                        );
+                      }}
                     />
                   )}
                   {selectedVehicle.view3dUrl ? (
@@ -12028,6 +12078,11 @@ export function CatalogHomeClient({ feed, initialConfig, scrollToCatalogOnLoad =
                           alt={`Foto principal de ${selectedVehicle.title}`}
                           className="h-52 w-full object-cover"
                           decoding="async"
+                          onError={() => {
+                            setSelectedVehicleImageIndex((current) =>
+                              current + 1 < selectedVehicleGalleryImages.length ? current + 1 : current,
+                            );
+                          }}
                         />
                       </button>
                       <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 sm:gap-2">
@@ -12334,7 +12389,10 @@ export function CatalogHomeClient({ feed, initialConfig, scrollToCatalogOnLoad =
                               loading="lazy"
                               decoding="async"
                               onError={(event) => {
-                                event.currentTarget.src = "/placeholder-car.svg";
+                                event.currentTarget.src = nextCatalogImageSrc(
+                                  item.thumbnail ?? item.images[0] ?? "",
+                                  catalogImageCandidates(item),
+                                );
                               }}
                             />
                           </div>

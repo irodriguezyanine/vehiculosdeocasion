@@ -7,7 +7,7 @@ import { getEditorConfig } from "@/lib/editor-config";
 import { buildHomeJsonLd } from "@/lib/seo/json-ld";
 import { buildSiteMetadata } from "@/lib/seo/metadata";
 
-export const revalidate = 300;
+export const revalidate = 60;
 
 export const metadata: Metadata = buildSiteMetadata({
   title: "Vehículos de Ocasión | Autos usados baratos, poco km y buen estado en Chile",

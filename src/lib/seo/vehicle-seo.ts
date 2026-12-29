@@ -76,10 +76,11 @@ export function extractVehicleSeoDescription(item: CatalogItem, priceLabel?: str
 
 export function extractVehicleBrandModel(item: CatalogItem): { brand?: string; model?: string; year?: string } {
   const raw = item.raw as Record<string, unknown>;
+  const year = raw.ano ?? raw.anio;
   return {
     brand: typeof raw.marca === "string" ? raw.marca : undefined,
     model: typeof raw.modelo === "string" ? raw.modelo : undefined,
-    year: typeof raw.anio === "string" || typeof raw.anio === "number" ? String(raw.anio) : undefined,
+    year: typeof year === "string" || typeof year === "number" ? String(year) : undefined,
   };
 }
 

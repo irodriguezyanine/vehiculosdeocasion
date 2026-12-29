@@ -4,6 +4,7 @@ import { CatalogHomeClient } from "@/components/catalog-home-client";
 import { StructuredData } from "@/components/structured-data";
 import { getCatalogFeed } from "@/lib/catalog";
 import { getEditorConfig } from "@/lib/editor-config";
+import { toPublicEditorConfig } from "@/lib/public-data";
 import { buildHomeJsonLd } from "@/lib/seo/json-ld";
 import { buildSiteMetadata } from "@/lib/seo/metadata";
 
@@ -25,7 +26,7 @@ export default async function Home() {
     <>
       <StructuredData data={buildHomeJsonLd(feed.items)} />
       <Suspense fallback={null}>
-        <CatalogHomeClient feed={feed} initialConfig={editorConfigResult.config} />
+        <CatalogHomeClient feed={feed} initialConfig={toPublicEditorConfig(editorConfigResult.config)} />
       </Suspense>
     </>
   );

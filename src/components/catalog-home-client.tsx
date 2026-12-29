@@ -20,6 +20,8 @@ import { InstagramSection } from "@/components/instagram-section";
 import { BulkManualPublicationsModal } from "@/components/bulk-manual-publications-modal";
 import { ManualPublicationModal } from "@/components/manual-publication-modal";
 import { SiteHeader } from "@/components/site-header";
+import { VehicleFicha } from "@/components/vehicle-ficha";
+import { VehicleFichaIcon } from "@/components/vehicle-ficha-icons";
 import {
   INSTAGRAM_HANDLE,
   INSTAGRAM_PROFILE_URL,
@@ -75,11 +77,19 @@ import {
   applyManualPublicationBundlesToConfig,
   buildManualPublicationFromDraft,
 } from "@/lib/create-manual-publication";
+import { buildVehicleFicha } from "@/lib/vehicle-ficha";
 import { buildVehicleTitleFromParts } from "@/lib/vehicle-title";
 import {
   extractPatentTokens,
   normalizePatentToken,
 } from "@/lib/patent-input";
+import { applyDetailsOverride, parseImagesCsv } from "@/lib/apply-vehicle-details";
+import {
+  decodeBasicHtmlEntities,
+  escapeHtml,
+  formatExtendedDescriptionHtml,
+  sanitizeRichHtml,
+} from "@/lib/rich-html";
 import { SITE_EDITOR_SCOPE } from "@/lib/editor-config";
 import {
   collectAutoredLookupPatents,
@@ -508,6 +518,7 @@ function normalizeEditorConfigClient(
       ? requestedSecondaryHref
       : value?.homeLayout?.heroSecondaryCtaHref ?? defaults.homeLayout.heroSecondaryCtaHref;
   return {
+    ...(value?.publicCopy ? { publicCopy: true } : {}),
     sectionVehicleIds: {
       "proximos-remates":
         value?.sectionVehicleIds?.["proximos-remates"] ??
@@ -1500,49 +1511,6 @@ function cleanOptional(value?: string): string | undefined {
   return trimmed ? trimmed : undefined;
 }
 
-function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
-
-function decodeBasicHtmlEntities(value: string): string {
-  return value
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, "\"")
-    .replace(/&#39;/g, "'")
-    .replace(/&amp;/g, "&");
-}
-
-function sanitizeRichHtml(value: string): string {
-  let html = value;
-  html = html.replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, "");
-  html = html.replace(/<style[\s\S]*?>[\s\S]*?<\/style>/gi, "");
-  html = html.replace(/<\/?(iframe|object|embed|link|meta)[^>]*>/gi, "");
-  html = html.replace(/\son\w+\s*=\s*"[^"]*"/gi, "");
-  html = html.replace(/\son\w+\s*=\s*'[^']*'/gi, "");
-  html = html.replace(/\son\w+\s*=\s*[^\s>]+/gi, "");
-  html = html.replace(/\s(href|src)\s*=\s*(['"])\s*javascript:[\s\S]*?\2/gi, "");
-  return html;
-}
-
-function formatExtendedDescriptionHtml(value?: string | null): string {
-  const normalized = String(value ?? "")
-    .replace(/\/n/g, "\n")
-    .trim();
-  if (!normalized) return "Sin descripcion adicional para este vehiculo.";
-  const maybeDecoded =
-    /&lt;[a-z][\s\S]*&gt;/i.test(normalized) && !/<[a-z][\s\S]*>/i.test(normalized)
-      ? decodeBasicHtmlEntities(normalized)
-      : normalized;
-  if (/<[a-z][\s\S]*>/i.test(maybeDecoded)) return sanitizeRichHtml(maybeDecoded);
-  return escapeHtml(decodeBasicHtmlEntities(normalized)).replace(/\n/g, "<br />");
-}
-
 function formatHomeHeroHtml(value?: string | null): string {
   const normalized = String(value ?? "")
     .replace(/\/n/g, "\n")
@@ -1647,13 +1615,6 @@ function isValidDateValue(value?: string): boolean {
     );
   }
   return false;
-}
-
-function parseImagesCsv(value?: string): string[] {
-  return (value ?? "")
-    .split(",")
-    .map((entry) => entry.trim())
-    .filter((entry) => entry.startsWith("http"));
 }
 
 function normalizeCloudinaryImages(value?: string): string[] {
@@ -2100,143 +2061,6 @@ function sanitizeDetails(details: EditorVehicleDetails): EditorVehicleDetails | 
 
   if (Object.values(clean).every((value) => !value)) return undefined;
   return clean;
-}
-
-function applyDetailsOverride(item: CatalogItem, override?: EditorVehicleDetails): CatalogItem {
-  if (!override) {
-    const resolvedThumbnail = resolveCatalogItemThumbnail(item);
-    if (!resolvedThumbnail || !isPlaceholderCatalogThumbnail(item.thumbnail)) return item;
-    return {
-      ...item,
-      thumbnail: resolvedThumbnail,
-      images: item.images.length > 0 ? item.images : [resolvedThumbnail],
-    };
-  }
-  const images = parseImagesCsv(override.imagesCsv);
-  const overrideImagesFragiles =
-    images.length > 0 && images.every((url) => isFragileCatalogThumbnail(url));
-  const mergedImages =
-    images.length > 0 && !overrideImagesFragiles
-      ? [...images, ...item.images.filter((url) => !images.includes(url))]
-      : item.images.length > 0
-        ? item.images
-        : images;
-  const resolvedThumbnail = resolveCatalogItemThumbnail({
-    ...item,
-    images: mergedImages,
-    thumbnail: pickBestCatalogThumbnail([override.thumbnail, item.thumbnail, ...mergedImages]) ?? item.thumbnail,
-  });
-  const overrideThumbnail = override.thumbnail?.trim();
-  const thumbnail =
-    overrideThumbnail &&
-    !isPlaceholderCatalogThumbnail(overrideThumbnail) &&
-    !isFragileCatalogThumbnail(overrideThumbnail)
-      ? overrideThumbnail
-      : resolvedThumbnail ?? item.thumbnail;
-  return {
-    ...item,
-    title: override.title ?? item.title,
-    subtitle: override.subtitle ?? item.subtitle,
-    status: override.status ?? item.status,
-    location: override.location ?? item.location,
-    lot: override.lot ?? item.lot,
-    auctionDate: override.auctionDate ?? item.auctionDate,
-    thumbnail,
-    view3dUrl: override.view3dUrl?.trim() || item.view3dUrl,
-    images: mergedImages,
-    raw: {
-      ...item.raw,
-      ...(override.patente ? { patente: override.patente, PPU: override.patente } : {}),
-      ...(override.patenteVerifier ? { patente_verifier: override.patenteVerifier, ppu_dv: override.patenteVerifier, dv: override.patenteVerifier } : {}),
-      ...(override.vin ? { vin: override.vin } : {}),
-      ...(override.nChasis ? { n_de_chasis: override.nChasis, numero_chasis: override.nChasis, nro_chasis: override.nChasis, chasis: override.nChasis } : {}),
-      ...(override.nMotor ? { n_de_motor: override.nMotor, numero_motor: override.nMotor, ndm: override.nMotor } : {}),
-      ...(override.nSerie ? { n_de_serie: override.nSerie, numero_serie: override.nSerie, nds: override.nSerie } : {}),
-      ...(override.nSiniestro ? { n_de_siniestro: override.nSiniestro, numero_siniestro: override.nSiniestro, n_s: override.nSiniestro, ns: override.nSiniestro } : {}),
-      ...(override.version ? { version: override.version, ver: override.version, trim: override.version } : {}),
-      ...(override.tipo ? { tipo: override.tipo, type: override.tipo } : {}),
-      ...(override.tipoVehiculo ? { tipo_de_vehiculo: override.tipoVehiculo, tipo_vehiculo: override.tipoVehiculo, vehicle_type: override.tipoVehiculo } : {}),
-      ...(override.vehicleCondition
-        ? {
-            condicion: override.vehicleCondition,
-            condicion_vehiculo: override.vehicleCondition,
-            estado_vehiculo: override.vehicleCondition,
-          }
-        : {}),
-      ...(override.tags?.length
-        ? {
-            publication_tags: override.tags,
-            tagsCsv: override.tags.join("|"),
-          }
-        : {}),
-      ...(override.description ? { descripcion: override.description, description: override.description } : {}),
-      ...(Array.isArray(override.highlights) && override.highlights.length
-        ? { highlights: override.highlights, publication_highlights: override.highlights }
-        : {}),
-      ...(override.promoEnabled
-        ? {
-            promo_enabled: true,
-            precio_promocional: override.promoPrice,
-            promo_price: override.promoPrice,
-            ...(override.originalPrice
-              ? { precio_normal: override.originalPrice, original_price: override.originalPrice }
-              : {}),
-          }
-          : override.promoEnabled === false
-          ? { promo_enabled: false }
-          : {}),
-      ...(override.priceVisible === false ? { precio_visible: false } : { precio_visible: true }),
-      ...(override.extendedDescription
-        ? { descripcion_ampliada: override.extendedDescription, observaciones: override.extendedDescription }
-        : {}),
-      ...(override.brand ? { marca: override.brand, brand: override.brand } : {}),
-      ...(override.model ? { modelo: override.model, model: override.model } : {}),
-      ...(override.year ? { ano: override.year, anio: override.year, year: override.year } : {}),
-      ...(override.category ? { categoria: override.category } : {}),
-      ...(override.kilometraje ? { kilometraje: override.kilometraje, km: override.kilometraje } : {}),
-      ...(override.color ? { color: override.color } : {}),
-      ...(override.combustible ? { combustible: override.combustible } : {}),
-      ...(override.transmision ? { transmision: override.transmision, caja: override.transmision } : {}),
-      ...(override.traccion ? { traccion: override.traccion } : {}),
-      ...(override.aro ? { aro: override.aro } : {}),
-      ...(override.cilindrada ? { cilindrada: override.cilindrada } : {}),
-      ...(override.location ? { ubicacion: override.location } : {}),
-      ...(override.ubicacionFisica ? { ubicacion_fisica: override.ubicacionFisica, ubi: override.ubicacionFisica } : {}),
-      ...(override.transportista ? { transportista: override.transportista, tra: override.transportista } : {}),
-      ...(override.taller ? { taller: override.taller, tal: override.taller } : {}),
-      ...(override.llaves ? { llaves: override.llaves } : {}),
-      ...(override.aireAcondicionado ? { aire_acondicionado: override.aireAcondicionado } : {}),
-      ...(override.unicoPropietario ? { unico_propietario: override.unicoPropietario } : {}),
-      ...(override.condicionado ? { condicionado: override.condicionado } : {}),
-      ...(override.multas ? { multas: override.multas, mul: override.multas } : {}),
-      ...(override.tag ? { tag: override.tag } : {}),
-      ...(override.vencRevisionTecnica ? { vencimiento_revision_tecnica: override.vencRevisionTecnica, vrt: override.vencRevisionTecnica } : {}),
-      ...(override.vencPermisoCirculacion ? { vencimiento_permiso_circulacion: override.vencPermisoCirculacion, vpc: override.vencPermisoCirculacion } : {}),
-      ...(override.vencSeguroObligatorio ? { vencimiento_seguro_obligatorio: override.vencSeguroObligatorio, vso: override.vencSeguroObligatorio } : {}),
-      ...(override.pruebaMotor ? { prueba_motor: override.pruebaMotor, pdm: override.pruebaMotor } : {}),
-      ...(override.pruebaDesplazamiento ? { prueba_desplazamiento: override.pruebaDesplazamiento, pdd: override.pruebaDesplazamiento } : {}),
-      ...(override.estadoAirbags ? { estado_airbags: override.estadoAirbags, eda: override.estadoAirbags } : {}),
-      ...(override.nombrePropietarioAnterior ? { nombre_propietario_anterior: override.nombrePropietarioAnterior, npa: override.nombrePropietarioAnterior } : {}),
-      ...(override.rutPropietarioAnterior ? { rut_propietario_anterior: override.rutPropietarioAnterior, rpa: override.rutPropietarioAnterior } : {}),
-      ...(override.rutVerificador ? { rut_verificador: override.rutVerificador, verifier_rut: override.rutVerificador } : {}),
-      ...(override.taxFee
-        ? {
-            gasto_impuesto: override.taxFee,
-            gastos_impuesto: override.taxFee,
-            impuesto: override.taxFee,
-            tax_fee: override.taxFee,
-          }
-        : {}),
-      ...(override.transferFee
-        ? {
-            gasto_transferencia: override.transferFee,
-            gastos_transferencia: override.transferFee,
-            transferencia: override.transferFee,
-            transfer_fee: override.transferFee,
-          }
-        : {}),
-    },
-  };
 }
 
 type FeaturedStripProps = {
@@ -3117,7 +2941,7 @@ export function CatalogHomeClient({ feed, initialConfig, scrollToCatalogOnLoad =
   const [loginPassword, setLoginPassword] = useState("");
   const [loginError, setLoginError] = useState("");
   const [selectedVehicle, setSelectedVehicle] = useState<CatalogItem | null>(null);
-  const [showVehicle3d, setShowVehicle3d] = useState(false);
+  const vehicleDialogRef = useRef<HTMLDivElement | null>(null);
   const [selectedVehicleImageIndex, setSelectedVehicleImageIndex] = useState(0);
   const [selectedVehicleLightboxIndex, setSelectedVehicleLightboxIndex] = useState<number | null>(null);
   const [selectedVehicleLightboxZoom, setSelectedVehicleLightboxZoom] = useState(1);
@@ -3597,15 +3421,29 @@ export function CatalogHomeClient({ feed, initialConfig, scrollToCatalogOnLoad =
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") closeSelectedVehicle();
+      // Con una foto ampliada o la oferta abierta, Escape cierra eso primero y no la ficha.
+      if (event.key === "Escape" && selectedVehicleLightboxIndex === null && !showOfferModal) closeSelectedVehicle();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [closeSelectedVehicle]);
+  }, [closeSelectedVehicle, selectedVehicleLightboxIndex, showOfferModal]);
+
+  const isVehicleDetailOpen = selectedVehicle !== null;
+  useEffect(() => {
+    if (!isVehicleDetailOpen) return;
+    const opener = document.activeElement as HTMLElement | null;
+    return () => opener?.focus?.({ preventScroll: true });
+  }, [isVehicleDetailOpen]);
+
+  const openVehicleKey = selectedVehicle ? getVehicleKey(selectedVehicle) : "";
+  useEffect(() => {
+    if (!openVehicleKey) return;
+    vehicleDialogRef.current?.scrollTo({ top: 0 });
+    vehicleDialogRef.current?.focus({ preventScroll: true });
+  }, [openVehicleKey]);
 
   useEffect(() => {
     setSelectedVehicleImageIndex(0);
-    setShowVehicle3d(false);
   }, [selectedVehicle]);
 
   useEffect(() => {
@@ -5248,10 +5086,6 @@ export function CatalogHomeClient({ feed, initialConfig, scrollToCatalogOnLoad =
     const amount = raw.valor_venta ?? raw.precio;
     return typeof amount === "number" || typeof amount === "string" ? formatPrice(String(amount)) : null;
   }, [config.vehiclePrices, selectedVehicle, selectedVehicleKey, selectedVehicleOverride?.priceVisible]);
-  const selectedVehicleReferencePriceAmount = useMemo(
-    () => parseCurrencyAmount(selectedVehiclePriceLabel),
-    [selectedVehiclePriceLabel],
-  );
   const selectedVehiclePromoMeta = useMemo(() => {
     if (!selectedVehicle) {
       return {
@@ -5278,6 +5112,26 @@ export function CatalogHomeClient({ feed, initialConfig, scrollToCatalogOnLoad =
       : rawExpenseMeta.transferFeeLabel;
     return { promoEnabled, originalPriceLabel, taxFeeLabel, transferFeeLabel };
   }, [selectedVehicle, selectedVehicleOverride]);
+  const selectedVehicleFichaPrice = useMemo(() => {
+    const promo =
+      selectedVehiclePriceLabel && selectedVehiclePromoMeta.promoEnabled
+        ? formatPrice(selectedVehicleOverride?.promoPrice)
+        : null;
+    return {
+      current: promo ?? selectedVehiclePriceLabel,
+      previous: promo ? selectedVehiclePriceLabel : null,
+      taxFee: selectedVehiclePromoMeta.taxFeeLabel,
+      transferFee: selectedVehiclePromoMeta.transferFeeLabel,
+    };
+  }, [selectedVehicleOverride?.promoPrice, selectedVehiclePriceLabel, selectedVehiclePromoMeta]);
+  const selectedVehicleReferencePriceAmount = useMemo(
+    () => parseCurrencyAmount(selectedVehicleFichaPrice.current),
+    [selectedVehicleFichaPrice],
+  );
+  const selectedVehicleFicha = useMemo(
+    () => (selectedVehicle ? buildVehicleFicha(selectedVehicle, selectedVehicleOverride) : null),
+    [selectedVehicle, selectedVehicleOverride],
+  );
   const selectedVehicleTaxFeeAmount = useMemo(
     () => parseCurrencyAmount(selectedVehiclePromoMeta.taxFeeLabel),
     [selectedVehiclePromoMeta.taxFeeLabel],
@@ -5325,7 +5179,7 @@ export function CatalogHomeClient({ feed, initialConfig, scrollToCatalogOnLoad =
     if (!selectedVehicle) return "";
     const patent = getPatent(selectedVehicle);
     const label = getModel(selectedVehicle);
-    const shareLink = selectedVehicleShareUrl || "https://vehiculosdeocasion.vercel.app/#catalogo";
+    const shareLink = selectedVehicleShareUrl || "https://vehiculosdeocasion.cl/#catalogo";
     const text = shouldExposePatentToViewer(isAdmin)
       ? `Hola, me interesa este vehiculo: ${patent} - ${label}. ¿Me puedes asesorar? ${shareLink}`
       : `Hola, me interesa este vehiculo: ${label}. ¿Me puedes asesorar? ${shareLink}`;
@@ -5368,13 +5222,6 @@ export function CatalogHomeClient({ feed, initialConfig, scrollToCatalogOnLoad =
     () => getConditionBadgeClasses(selectedVehicleConditionLabel),
     [selectedVehicleConditionLabel],
   );
-  const selectedVehiclePrimaryCtaLabel = useMemo(() => {
-    const sample = normalizeText(selectedVehicleConditionLabel ?? "");
-    if (!sample) return "Solicitar asesoria por WhatsApp";
-    if (/100% operativo|operativo/.test(sample)) return "Me interesa este vehiculo";
-    if (/no arranca|desarme/.test(sample)) return "Consultar condicion y retiro";
-    return "Quiero mas informacion de esta unidad";
-  }, [selectedVehicleConditionLabel]);
 
   const selectedVehicleReferencePriceDisplay = useMemo(
     () => formatCurrencyAmount(selectedVehicleReferencePriceAmount),
@@ -8256,6 +8103,14 @@ export function CatalogHomeClient({ feed, initialConfig, scrollToCatalogOnLoad =
       setLoginError("No se pudo crear la sesion del navegador. Revisa cookies/permisos y vuelve a intentar.");
       trackEvent("admin_login_failed");
       return;
+    }
+    // La copia de visitante no trae ventas ni notas internas: el editor parte de la completa.
+    const fullConfigRes = await fetch("/api/admin/editor-config", { cache: "no-store", credentials: "include" }).catch(
+      () => null,
+    );
+    if (fullConfigRes?.ok) {
+      const fullPayload = (await fullConfigRes.json().catch(() => ({}))) as { config?: EditorConfig };
+      if (fullPayload.config) setConfig(normalizeEditorConfigClient(fullPayload.config));
     }
     const persistenceCheck = await verifyServerPersistence();
     setShowLogin(false);
@@ -11735,7 +11590,7 @@ export function CatalogHomeClient({ feed, initialConfig, scrollToCatalogOnLoad =
         <InstagramSection />
       </section>
 
-      {selectedVehicle ? (
+      {selectedVehicle && selectedVehicleFicha ? (
         <div
           className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/70 p-0 backdrop-blur-sm md:items-center md:p-5"
           onClick={closeSelectedVehicle}
@@ -11743,7 +11598,7 @@ export function CatalogHomeClient({ feed, initialConfig, scrollToCatalogOnLoad =
           <button
             type="button"
             onClick={closeSelectedVehicle}
-            className="ui-focus fixed right-4 top-[calc(env(safe-area-inset-top)+10px)] z-[70] inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/40 bg-slate-900/30 text-white backdrop-blur-sm transition hover:bg-slate-900/50 md:hidden"
+            className="ui-focus fixed right-4 top-[calc(env(safe-area-inset-top)+10px)] z-[70] inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/40 bg-slate-900/60 text-white backdrop-blur-sm transition hover:bg-slate-900/80 md:right-8 md:top-8"
             aria-label="Cerrar detalle"
             title="Cerrar"
           >
@@ -11755,10 +11610,35 @@ export function CatalogHomeClient({ feed, initialConfig, scrollToCatalogOnLoad =
             role="dialog"
             aria-modal="true"
             aria-label={`Detalle de ${selectedVehicle.title}`}
-            className="vehicle-detail-shell max-h-[100dvh] w-full max-w-7xl overflow-x-hidden overflow-y-auto rounded-none px-3 py-3 pb-[calc(env(safe-area-inset-bottom)+72px)] md:max-h-[96vh] md:rounded-3xl md:p-6 md:pb-[calc(env(safe-area-inset-bottom)+14px)]"
+            ref={vehicleDialogRef}
+            tabIndex={-1}
+            className="vehicle-detail-shell outline-none max-h-[100dvh] w-full max-w-7xl overflow-x-hidden overflow-y-auto rounded-none px-3 py-3 pb-[calc(env(safe-area-inset-bottom)+72px)] md:max-h-[96vh] md:rounded-3xl md:p-6 md:pb-[calc(env(safe-area-inset-bottom)+14px)]"
             onClick={(event) => event.stopPropagation()}
           >
-            <div className="vehicle-detail-hero mb-3 rounded-xl p-3 md:mb-4 md:rounded-2xl md:p-4">
+            <VehicleFicha
+              key={selectedVehicleKey}
+              model={selectedVehicleFicha}
+              price={selectedVehicleFichaPrice}
+              images={selectedVehicleGalleryImages}
+              view3dUrl={selectedVehicle.view3dUrl}
+              shareUrl={selectedVehicleShareUrl}
+              descriptionHtml={
+                selectedVehicleFicha.description
+                  ? formatExtendedDescriptionHtml(selectedVehicleFicha.description)
+                  : null
+              }
+              isFavorite={favoriteKeys.includes(selectedVehicleKey)}
+              isCompared={compareKeys.includes(selectedVehicleKey)}
+              onOpenImage={(url) => openSelectedVehicleLightboxAt(selectedVehicleGalleryImages.indexOf(url))}
+              hasMobileBar
+              onOffer={openOfferModal}
+              onToggleFavorite={() => toggleFavorite(selectedVehicleKey)}
+              onToggleCompare={() => toggleCompare(selectedVehicleKey)}
+              onWhatsapp={() => trackEvent("whatsapp_click_modal", { itemKey: selectedVehicleKey })}
+            />
+            {canAdminEditNow ? (
+            <div className="mt-4 space-y-3">
+            <div className="vehicle-detail-hero rounded-xl p-3 md:rounded-2xl md:p-4">
               <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-start md:justify-between">
                 <div className="min-w-0 w-full flex-1">
                   <div className="flex w-full min-w-0 flex-wrap items-start gap-x-2 gap-y-1">
@@ -11851,164 +11731,8 @@ export function CatalogHomeClient({ feed, initialConfig, scrollToCatalogOnLoad =
                     ) : null}
                   </div>
                 </div>
-                <div className="flex w-full flex-col gap-2 md:w-auto md:items-end">
-                <div className="vehicle-detail-actions hidden max-w-full items-center gap-1.5 overflow-x-auto md:flex md:flex-wrap md:justify-end md:gap-2">
-                  <button
-                    type="button"
-                    onClick={openOfferModal}
-                    disabled={selectedVehicleReferencePriceAmount <= 0}
-                    className="ui-focus inline-flex h-9 w-full shrink-0 items-center justify-center rounded-full border border-cyan-200 bg-stone-100 px-2 text-xs font-semibold text-cyan-800 transition hover:bg-stone-200 disabled:cursor-not-allowed disabled:opacity-60 md:w-auto md:px-3"
-                    aria-label="Enviar mi precio"
-                    title={
-                      selectedVehicleReferencePriceAmount > 0
-                        ? "Enviar mi precio"
-                        : "No hay precio referencial disponible"
-                    }
-                  >
-                    <span className="md:hidden">Ofertar</span>
-                    <span className="hidden md:inline">Enviar mi precio</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => toggleCompare(selectedVehicleKey)}
-                    className={`ui-focus inline-flex h-9 w-9 items-center justify-center rounded-full border text-base font-semibold transition ${
-                      compareKeys.includes(selectedVehicleKey)
-                        ? "border-indigo-300 bg-indigo-50 text-indigo-700"
-                        : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
-                    }`}
-                    aria-label={compareKeys.includes(selectedVehicleKey) ? "Quitar de comparar" : "Comparar"}
-                    title={compareKeys.includes(selectedVehicleKey) ? "Quitar de comparar" : "Comparar"}
-                  >
-                    <span aria-hidden="true">+</span>
-                  </button>
-                  <a
-                    href={selectedVehicleWhatsappUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    onClick={() => trackEvent("whatsapp_click_modal", { itemKey: selectedVehicleKey })}
-                    className="ui-focus hidden h-9 w-9 items-center justify-center rounded-full bg-[#25D366] text-white transition hover:brightness-95 md:inline-flex"
-                    aria-label={selectedVehiclePrimaryCtaLabel}
-                    title={selectedVehiclePrimaryCtaLabel}
-                  >
-                    <svg viewBox="0 0 24 24" className="h-4.5 w-4.5" fill="currentColor" aria-hidden="true">
-                      <path d="M12.04 2C6.58 2 2.16 6.42 2.16 11.88c0 1.75.46 3.46 1.33 4.96L2 22l5.3-1.38a9.83 9.83 0 0 0 4.74 1.21h.01c5.45 0 9.87-4.42 9.87-9.88A9.87 9.87 0 0 0 12.04 2Zm0 18.03h-.01a8.13 8.13 0 0 1-4.14-1.14l-.3-.18-3.15.82.84-3.07-.2-.31a8.13 8.13 0 0 1-1.25-4.3c0-4.51 3.69-8.2 8.22-8.2 4.53 0 8.21 3.68 8.21 8.2 0 4.53-3.69 8.2-8.22 8.2Zm4.49-6.19c-.25-.12-1.49-.73-1.72-.81-.23-.09-.4-.12-.57.12-.17.25-.65.81-.8.97-.15.17-.29.19-.54.06-.25-.12-1.04-.38-1.99-1.22-.74-.66-1.24-1.48-1.39-1.72-.15-.25-.02-.38.11-.51.11-.11.25-.29.37-.44.12-.15.16-.25.25-.42.08-.17.04-.31-.02-.44-.06-.12-.57-1.37-.78-1.88-.21-.49-.42-.42-.57-.43h-.48c-.17 0-.44.06-.67.31-.23.25-.88.86-.88 2.09 0 1.23.9 2.42 1.03 2.58.12.17 1.77 2.71 4.29 3.8.6.26 1.07.42 1.43.54.6.19 1.15.16 1.59.1.49-.07 1.49-.61 1.7-1.2.21-.59.21-1.1.15-1.2-.06-.1-.23-.16-.48-.28Z" />
-                    </svg>
-                  </a>
-                  <button
-                    className="ui-focus hidden h-9 w-9 items-center justify-center rounded-full border border-slate-300 text-slate-600 transition hover:bg-slate-50 md:inline-flex"
-                    onClick={closeSelectedVehicle}
-                    aria-label="Volver a resultados"
-                    title="Volver a resultados"
-                  >
-                    <svg viewBox="0 0 20 20" className="h-4 w-4" fill="none" aria-hidden="true">
-                      <path d="M11.75 4.5L6.25 10l5.5 5.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                    </svg>
-                  </button>
-                </div>
-                {selectedVehiclePriceLabel ? (
-                  <div className="w-full rounded-2xl border border-[#dbe7ff] bg-white px-3.5 py-2.5 shadow-[0_8px_18px_rgba(16,40,74,0.06)] md:min-w-[24rem]">
-                    <div className="grid grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)] gap-3">
-                      <div className="min-w-0">
-                        <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#1d4ed8]">Precio</p>
-                        {selectedVehiclePromoMeta.promoEnabled && selectedVehicleOverride?.promoPrice?.trim() ? (
-                          <p className="mt-1 text-xs font-semibold tabular-nums text-slate-400 line-through">{selectedVehiclePriceLabel}</p>
-                        ) : null}
-                        <p
-                          className={`mt-0.5 text-[1.35rem] font-extrabold leading-none tabular-nums tracking-tight ${
-                            selectedVehiclePromoMeta.promoEnabled && selectedVehicleOverride?.promoPrice?.trim()
-                              ? "text-rose-700"
-                              : "text-[#123a8a]"
-                          }`}
-                        >
-                          {(selectedVehiclePromoMeta.promoEnabled && selectedVehicleOverride?.promoPrice?.trim()) ||
-                            selectedVehiclePriceLabel}
-                        </p>
-                      </div>
-                      <div className="min-w-0 border-l border-slate-200 pl-3">
-                        <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">Impuesto</p>
-                        <p className="mt-1 text-sm font-semibold tabular-nums text-slate-800">
-                          {selectedVehiclePromoMeta.taxFeeLabel || "—"}
-                        </p>
-                      </div>
-                      <div className="min-w-0 border-l border-slate-200 pl-3">
-                        <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">Transferencia</p>
-                        <p className="mt-1 text-sm font-semibold tabular-nums text-slate-800">
-                          {selectedVehiclePromoMeta.transferFeeLabel || "—"}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                ) : null}
-                </div>
               </div>
             </div>
-            <div className="grid gap-3 md:gap-4 lg:grid-cols-2">
-              <div className="space-y-2">
-                <div className="relative overflow-hidden rounded-xl border border-slate-200 bg-slate-100 shadow-sm md:rounded-2xl">
-                  {showVehicle3d && selectedVehicle.view3dUrl ? (
-                    <iframe
-                      src={selectedVehicle.view3dUrl}
-                      title={`Visor 3D ${selectedVehicle.title}`}
-                      className="h-52 min-h-[50vh] w-full border-0 md:h-[420px] md:min-h-0"
-                      loading="lazy"
-                      allow="fullscreen; autoplay"
-                    />
-                  ) : (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={catalogDisplaySrc(selectedVehicleMainImage, 960)}
-                      alt={selectedVehicle.title}
-                      className="h-52 w-full object-cover md:h-[420px]"
-                      fetchPriority="high"
-                      decoding="async"
-                      onError={() => {
-                        setSelectedVehicleImageIndex((current) =>
-                          current + 1 < selectedVehicleGalleryImages.length ? current + 1 : current,
-                        );
-                      }}
-                    />
-                  )}
-                  {selectedVehicle.view3dUrl ? (
-                    <button
-                      type="button"
-                      onClick={() => setShowVehicle3d((current) => !current)}
-                      className="ui-focus absolute bottom-3 right-3 rounded-full bg-[#123a8a]/90 px-3 py-1.5 text-xs font-semibold text-white shadow"
-                      title={showVehicle3d ? "Ver fotos" : "Visor 3D"}
-                      aria-label={showVehicle3d ? "Ver fotos" : "Visor 3D"}
-                    >
-                      {showVehicle3d ? "Fotos" : "3D"}
-                    </button>
-                  ) : null}
-                </div>
-                {selectedVehicleGalleryImages.length > 1 ? (
-                  <div className="flex gap-2 overflow-x-auto rounded-xl border border-slate-200 bg-white p-2 md:flex">
-                    {selectedVehicleGalleryImages.map((imageUrl, index) => (
-                      <button
-                        key={`${imageUrl}-${index}`}
-                        type="button"
-                        onClick={() => {
-                          setShowVehicle3d(false);
-                          setSelectedVehicleImageIndex(index);
-                        }}
-                        className={`ui-focus h-16 w-20 shrink-0 overflow-hidden rounded-lg border transition ${
-                          selectedVehicleImageIndex === index && !showVehicle3d
-                            ? "border-amber-600 ring-2 ring-stone-300"
-                            : "border-slate-200 hover:border-cyan-200"
-                        }`}
-                      >
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={catalogDisplaySrc(imageUrl, 160)}
-                          alt={`${selectedVehicle.title} vista ${index + 1}`}
-                          className="h-full w-full object-cover"
-                          loading={index < 4 ? "eager" : "lazy"}
-                          decoding="async"
-                        />
-                      </button>
-                    ))}
-                  </div>
-                ) : null}
-              </div>
               <div className="vehicle-detail-summary min-h-0 w-full min-w-0 overflow-x-hidden rounded-xl p-3 shadow-sm md:rounded-2xl md:p-4">
                 <div className="mb-2 flex items-center justify-between gap-2 md:mb-3">
                   <h4 className="text-sm font-semibold text-slate-900 md:text-base">
@@ -12243,6 +11967,7 @@ export function CatalogHomeClient({ feed, initialConfig, scrollToCatalogOnLoad =
                 ) : null}
               </div>
             </div>
+            ) : null}
             {selectedVehicleLightboxImage ? (
               <div
                 className="fixed inset-0 z-[85] flex items-center justify-center bg-slate-950/80 p-4"
@@ -12371,7 +12096,7 @@ export function CatalogHomeClient({ feed, initialConfig, scrollToCatalogOnLoad =
                             <p className="line-clamp-1 text-sm font-semibold text-slate-900">{item.title}</p>
                             <div className="mt-0.5 flex items-center justify-between gap-2">
                               <p className="line-clamp-1 text-xs text-slate-600">
-                                {item.subtitle ?? "Vehiculo relacionado"}
+                                {getPublicVehicleSubtitle(item, isAdmin) ?? getModel(item)}
                               </p>
                               {similarPriceLabel ? (
                                 <span className="shrink-0 text-[11px] font-semibold text-cyan-800">
@@ -12403,24 +12128,35 @@ export function CatalogHomeClient({ feed, initialConfig, scrollToCatalogOnLoad =
               </div>
             </div>
           </div>
-          <div className="vehicle-detail-mobile-bar vehicle-detail-mobile-bar-fixed flex items-center gap-2 rounded-xl border border-slate-200 bg-white/95 p-2 backdrop-blur-md md:hidden">
+          <div className="vehicle-detail-mobile-bar vehicle-detail-mobile-bar-fixed flex items-center gap-2 rounded-2xl border border-slate-200 bg-white/95 p-2 backdrop-blur-md md:hidden">
+            {selectedVehicleFichaPrice.current ? (
+              <span className="min-w-0 flex-1 truncate pl-1.5 text-base font-black tabular-nums text-[#0c2340]">
+                {selectedVehicleFichaPrice.current}
+              </span>
+            ) : null}
+            {selectedVehicleReferencePriceAmount > 0 ? (
+              <button
+                type="button"
+                onClick={openOfferModal}
+                className="ui-focus inline-flex min-h-11 items-center justify-center rounded-xl bg-[#0c2340] px-4 text-sm font-extrabold text-white"
+              >
+                Ofertar
+              </button>
+            ) : null}
             <a
               href={selectedVehicleWhatsappUrl}
               target="_blank"
               rel="noreferrer"
               onClick={() => trackEvent("whatsapp_click_modal_mobile", { itemKey: selectedVehicleKey })}
-              className="ui-focus inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-lg bg-[#25D366] px-3 text-xs font-semibold text-white"
+              className={`ui-focus inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-[#0f7a41] px-4 text-sm font-extrabold text-white ${
+                selectedVehicleFichaPrice.current ? "" : "flex-1"
+              }`}
+              aria-label="WhatsApp"
+              title="WhatsApp"
             >
-              WhatsApp
+              <VehicleFichaIcon name="whatsapp" className="h-5 w-5" />
+              {selectedVehicleFichaPrice.current ? null : "Consultar"}
             </a>
-            <button
-              type="button"
-              onClick={openOfferModal}
-              disabled={selectedVehicleReferencePriceAmount <= 0}
-              className="ui-focus inline-flex min-h-11 items-center justify-center rounded-lg border border-cyan-200 bg-cyan-50 px-3 text-xs font-semibold text-cyan-800 disabled:opacity-50"
-            >
-              Ofertar
-            </button>
           </div>
         </div>
       ) : null}

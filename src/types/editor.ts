@@ -145,9 +145,13 @@ export type EditorVehicleDetails = {
   transferFee?: string;
   highlights?: string[];
   priceVisible?: boolean;
+  /** Etiquetas activas de la publicación, escritas por el sistema interno. */
+  chips?: string[];
 };
 
 export type EditorConfig = {
+  /** Marca la copia sin datos privados que reciben los visitantes. */
+  publicCopy?: boolean;
   sectionVehicleIds: Record<SectionId, string[]>;
   hiddenVehicleIds: string[];
   hiddenCategoryIds: string[];

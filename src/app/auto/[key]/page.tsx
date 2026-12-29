@@ -2,9 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { StructuredData } from "@/components/structured-data";
+import { VehicleFicha, type VehicleFichaPrice } from "@/components/vehicle-ficha";
+import { applyDetailsOverride } from "@/lib/apply-vehicle-details";
 import { getCatalogFeed, resolveCatalogItemThumbnail } from "@/lib/catalog";
 import {
   buildPriceLabelMap,
+  formatCatalogPrice,
   getVehicleKey,
   getVisibleCatalogItems,
 } from "@/lib/catalog-visibility";
@@ -13,15 +16,17 @@ import { buildPageMetadata } from "@/lib/seo/metadata";
 import {
   buildPublicVehicleCatalogDeepLink,
   buildPublicVehicleSeoPath,
+  buildPublicVehicleSeoUrl,
   buildVehicleSeoKeywords,
-  extractVehicleBrandModel,
   extractPublicVehicleSeoDescription,
   extractVehicleSeoTitle,
   getPublicVehicleSeoKey,
   vehicleKeysMatch,
 } from "@/lib/seo/vehicle-seo";
-import { getPublicVehicleSubtitle } from "@/lib/public-patent-policy";
+import { formatExtendedDescriptionHtml } from "@/lib/rich-html";
+import { buildVehicleFicha, type VehicleFichaModel } from "@/lib/vehicle-ficha";
 import { buildVehicleOfferJsonLd } from "@/lib/seo/json-ld";
+import { catalogImageCandidates } from "@/lib/catalog-image";
 import { BUSINESS, SITE_NAME } from "@/lib/seo/site-config";
 import type { CatalogItem } from "@/types/catalog";
 
@@ -36,6 +41,8 @@ async function findVehicleByKey(key: string): Promise<{
   item: CatalogItem;
   vehicleKey: string;
   priceLabel: string | null;
+  price: VehicleFichaPrice;
+  ficha: VehicleFichaModel;
 } | null> {
   const decoded = decodeURIComponent(key);
   const [feed, editorConfigResult] = await Promise.all([getCatalogFeed(), getEditorConfig()]);
@@ -50,10 +57,21 @@ async function findVehicleByKey(key: string): Promise<{
       vehicleKeysMatch(item.id, decoded) ||
       vehicleKeysMatch(vehicleKey, decoded)
     ) {
+      const details = editorConfigResult.config.vehicleDetails[vehicleKey];
+      const listPrice = priceLabels[vehicleKey] ?? null;
+      const promoPrice = listPrice && details?.promoEnabled ? formatCatalogPrice(details.promoPrice) : null;
+      const published = applyDetailsOverride(item, details);
       return {
-        item,
+        item: published,
         vehicleKey,
-        priceLabel: priceLabels[vehicleKey] ?? null,
+        priceLabel: promoPrice ?? listPrice,
+        price: {
+          current: promoPrice ?? listPrice,
+          previous: promoPrice ? listPrice : null,
+          taxFee: details?.taxFee,
+          transferFee: details?.transferFee,
+        },
+        ficha: buildVehicleFicha(published, details),
       };
     }
   }
@@ -94,32 +112,29 @@ export default async function VehicleSeoPage({ params }: PageProps) {
   const found = await findVehicleByKey(key);
   if (!found) notFound();
 
-  const { item, priceLabel } = found;
+  const { item, priceLabel, price, ficha } = found;
   const publicKey = getPublicVehicleSeoKey(item);
   if (!vehicleKeysMatch(decodeURIComponent(key), publicKey)) {
     redirect(buildPublicVehicleSeoPath(item));
   }
 
-  const { brand, model, year } = extractVehicleBrandModel(item);
-  const image = resolveCatalogItemThumbnail(item) ?? item.images[0];
   const catalogLink = buildPublicVehicleCatalogDeepLink(item);
-  const publicSubtitle = getPublicVehicleSubtitle(item, false);
 
   return (
     <>
       <StructuredData data={buildVehicleOfferJsonLd(item, priceLabel)} />
-      <div className="min-h-screen bg-[#f6efe8] text-[#18181b]">
-        <header className="border-b border-[#e8ddd2] bg-[#f6efe8]/95">
-          <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-3">
-            <Link href="/" className="font-semibold text-[#33c7e3]">
+      <div className="min-h-screen bg-[#eef4fb] text-[#18181b]">
+        <header className="border-b border-[#dbe7ff] bg-white/95">
+          <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3">
+            <Link href="/" className="font-semibold text-[#1d4ed8]">
               {SITE_NAME}
             </Link>
-            <Link href="/autos-usados-chile" className="text-sm text-[#33c7e3] hover:underline">
+            <Link href="/autos-usados-chile" className="text-sm text-[#1d4ed8] hover:underline">
               Autos usados Chile
             </Link>
           </div>
         </header>
-        <main className="mx-auto max-w-3xl px-4 py-8">
+        <main className="mx-auto max-w-7xl px-4 py-8">
           <nav aria-label="Breadcrumb" className="mb-4 text-sm text-neutral-600">
             <Link href="/" className="hover:underline">
               Inicio
@@ -131,58 +146,21 @@ export default async function VehicleSeoPage({ params }: PageProps) {
             {" / "}
             <span>{item.title}</span>
           </nav>
-          <h1 className="mb-2 text-2xl font-bold">{item.title}</h1>
-          {publicSubtitle ? <p className="mb-4 text-neutral-700">{publicSubtitle}</p> : null}
-          {image ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={image} alt={item.title} className="mb-4 w-full rounded-xl object-cover" />
-          ) : null}
-          <dl className="mb-6 grid gap-2 text-sm sm:grid-cols-2">
-            {brand ? (
-              <>
-                <dt className="font-medium">Marca</dt>
-                <dd>{brand}</dd>
-              </>
-            ) : null}
-            {model ? (
-              <>
-                <dt className="font-medium">Modelo</dt>
-                <dd>{model}</dd>
-              </>
-            ) : null}
-            {year ? (
-              <>
-                <dt className="font-medium">Año</dt>
-                <dd>{year}</dd>
-              </>
-            ) : null}
-            {priceLabel ? (
-              <>
-                <dt className="font-medium">Precio</dt>
-                <dd>{priceLabel}</dd>
-              </>
-            ) : null}
-          </dl>
-          <p className="mb-6 text-neutral-700">
-            Auto usado disponible en {SITE_NAME}, automotora VEDISA REMATES en Santiago. Buena oportunidad
-            para comprar autos usados en Chile con fotos, ficha técnica y contacto WhatsApp directo.
-          </p>
-          <div className="flex flex-wrap gap-3">
-            <Link
-              href={catalogLink}
-              className="inline-flex rounded-lg bg-[#1d4ed8] px-4 py-2 font-medium text-white hover:bg-[#123a8a]"
-            >
-              Ver ficha completa en catálogo
-            </Link>
-            <a
-              href={`https://wa.me/${BUSINESS.whatsapp.replace(/\D/g, "")}`}
-              className="inline-flex rounded-lg border border-[#33c7e3] px-4 py-2 font-medium text-[#33c7e3] hover:bg-[#33c7e3]/5"
-              rel="noopener noreferrer"
-              target="_blank"
-            >
-              WhatsApp
-            </a>
-          </div>
+          <VehicleFicha
+            model={ficha}
+            price={price}
+            images={catalogImageCandidates(item)}
+            view3dUrl={item.view3dUrl}
+            shareUrl={buildPublicVehicleSeoUrl(item)}
+            descriptionHtml={ficha.description ? formatExtendedDescriptionHtml(ficha.description) : null}
+            headingLevel="h1"
+          />
+          <Link
+            href={catalogLink}
+            className="mt-6 inline-flex min-h-11 items-center rounded-xl bg-[#0c2340] px-5 text-sm font-bold text-white hover:bg-[#16365e]"
+          >
+            Ver catálogo
+          </Link>
         </main>
       </div>
     </>

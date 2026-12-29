@@ -235,7 +235,7 @@ export function mergeUnassignedIntoVentasDirectas(
 export function buildPriceLabelMap(config: EditorConfig): Record<string, string | null> {
   const map: Record<string, string | null> = {};
   for (const [key, value] of Object.entries(config.vehiclePrices ?? {})) {
-    map[key] = formatCatalogPrice(value);
+    map[key] = config.vehicleDetails?.[key]?.priceVisible === false ? null : formatCatalogPrice(value);
   }
   return map;
 }

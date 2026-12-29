@@ -58,6 +58,8 @@ export type VehicleFichaModel = {
   version: string | null;
   bodyType: string | null;
   subtitle: string | null;
+  /** Marcado como siniestrado en el sistema interno. */
+  isSalvaged: boolean;
   chips: string[];
   specs: FichaSpec[];
   status: FichaStatus[];
@@ -501,11 +503,15 @@ export function buildVehicleFicha(
   const titleWords = new Set(fold(item.title).split(/\s+/));
   const versionInTitle = fold(version).split(/\s+/).every((word) => titleWords.has(word));
   const subtitle = getPublicVehicleSubtitle(item, false) ?? null;
+  const isSalvaged = raw.es_siniestrado === true;
   const chips = uniqueByFold([
     ...(override?.chips ?? []),
     ...visiblePublicationTags(override?.tags ?? []),
     clean(override?.vehicleCondition),
-  ]).map(readable);
+  ])
+    // El siniestro lo decide solo la marca del inventario, no una etiqueta escrita a mano.
+    .filter((chip) => !/^(no )?siniestrad[oa]$/.test(fold(chip)))
+    .map(readable);
 
   const sheet = [
     { label: "Marca", value: readable(brand) },
@@ -514,6 +520,7 @@ export function buildVehicleFicha(
     { label: "Año", value: year },
     { label: "Carrocería", value: bodyType },
     { label: "Color", value: color },
+    { label: "Siniestrado", value: isSalvaged ? "Sí" : "" },
     { label: "Kilometraje", value: mileage > 0 ? `${mileage.toLocaleString("es-CL")} km` : "" },
     { label: "Cilindrada", value: parseAmount(engine) >= 600 ? `${parseAmount(engine).toLocaleString("es-CL")} cc` : engine },
     { label: "Transmisión", value: transmission },
@@ -528,6 +535,7 @@ export function buildVehicleFicha(
     version: versionInTitle ? null : version || null,
     bodyType: bodyType || null,
     subtitle: subtitle && fold(subtitle) !== fold(item.title) ? subtitle : null,
+    isSalvaged,
     chips,
     specs,
     status: buildStatus(raw, override),

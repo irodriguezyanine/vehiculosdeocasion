@@ -802,8 +802,13 @@ export function VehicleFicha({
                 {model.location}
               </p>
             ) : null}
-            {model.chips.length || model.bodyType ? (
+            {model.isSalvaged || model.chips.length || model.bodyType ? (
               <ul className="mt-3 flex flex-wrap gap-1.5">
+                {model.isSalvaged ? (
+                  <li className="rounded-full bg-[#c0392b] px-2.5 py-0.5 text-[11.5px] font-extrabold text-white">
+                    Siniestrado
+                  </li>
+                ) : null}
                 {[...(model.bodyType ? [model.bodyType] : []), ...model.chips].map((chip) => (
                   <li
                     key={chip}

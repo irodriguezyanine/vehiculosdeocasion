@@ -508,6 +508,7 @@ function normalizeEditorConfigClient(
       ? requestedSecondaryHref
       : value?.homeLayout?.heroSecondaryCtaHref ?? defaults.homeLayout.heroSecondaryCtaHref;
   return {
+    ...(value?.publicCopy ? { publicCopy: true } : {}),
     sectionVehicleIds: {
       "proximos-remates":
         value?.sectionVehicleIds?.["proximos-remates"] ??
@@ -8256,6 +8257,14 @@ export function CatalogHomeClient({ feed, initialConfig, scrollToCatalogOnLoad =
       setLoginError("No se pudo crear la sesion del navegador. Revisa cookies/permisos y vuelve a intentar.");
       trackEvent("admin_login_failed");
       return;
+    }
+    // La copia de visitante no trae ventas ni notas internas: el editor parte de la completa.
+    const fullConfigRes = await fetch("/api/admin/editor-config", { cache: "no-store", credentials: "include" }).catch(
+      () => null,
+    );
+    if (fullConfigRes?.ok) {
+      const fullPayload = (await fullConfigRes.json().catch(() => ({}))) as { config?: EditorConfig };
+      if (fullPayload.config) setConfig(normalizeEditorConfigClient(fullPayload.config));
     }
     const persistenceCheck = await verifyServerPersistence();
     setShowLogin(false);

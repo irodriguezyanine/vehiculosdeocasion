@@ -2,6 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 import { unstable_cache } from "next/cache";
 import { cache } from "react";
 import type { CatalogFeed, CatalogItem, CatalogSource } from "@/types/catalog";
+import { isInternalNote, isPrivateRawKey } from "@/lib/public-data";
 import { toPublicCatalogId } from "@/lib/public-patent-policy";
 import { extractGlo3dTechnicalRawFromRecord } from "@/lib/glo3d-custom-specs";
 
@@ -1622,7 +1623,10 @@ function slimRawValue(value: unknown, depth: number): unknown {
   if (typeof value !== "object" || depth >= 3) return undefined;
   const out: Record<string, unknown> = {};
   for (const [key, nested] of Object.entries(value as Record<string, unknown>)) {
-    if (HEAVY_RAW_KEYS.has(key)) continue;
+    if (HEAVY_RAW_KEYS.has(key) || isPrivateRawKey(key)) continue;
+    // Solo el precio de publicación de la fila sirve al sitio; las copias anidadas son internas.
+    if (depth > 0 && key === "valor_venta") continue;
+    if (key === "descripcion" && isInternalNote(nested)) continue;
     const next = slimRawValue(nested, depth + 1);
     if (next !== undefined) out[key] = next;
   }
@@ -1630,11 +1634,14 @@ function slimRawValue(value: unknown, depth: number): unknown {
 }
 
 function slimPublicCatalogItem(item: CatalogItem): CatalogItem {
-  const raw = slimRawValue(item.raw, 0);
+  const slim = slimRawValue(item.raw, 0);
+  const raw = slim && typeof slim === "object" && !Array.isArray(slim) ? (slim as Record<string, unknown>) : {};
+  const isSold = Boolean(item.raw.fecha_venta) || /^vendido/i.test(String(item.raw.estado_retiro ?? ""));
+  if (isSold) delete raw.valor_venta;
   return {
     ...item,
     images: item.images.slice(0, 30),
-    raw: raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {},
+    raw,
   };
 }
 
@@ -1730,7 +1737,7 @@ async function loadPublicCatalogFeed(): Promise<CatalogFeed> {
   }
 }
 
-const loadPublicCatalogFeedCached = unstable_cache(loadPublicCatalogFeed, ["vdo-public-catalog-v5"], {
+const loadPublicCatalogFeedCached = unstable_cache(loadPublicCatalogFeed, ["vdo-public-catalog-v6"], {
   revalidate: 45,
 });
 

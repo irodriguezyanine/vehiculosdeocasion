@@ -683,6 +683,10 @@ function PurchaseGuide({ whatsappUrl, onWhatsapp }: { whatsappUrl: string; onWha
   );
 }
 
+/** Margen bajo la barra para dar por alcanzada una sección. */
+const SECTION_LINE_PX = 32;
+const SAME_ROW_PX = 8;
+
 function SectionNav({
   sections,
   price,
@@ -693,21 +697,54 @@ function SectionNav({
   const nav = useRef<HTMLElement | null>(null);
   const [active, setActive] = useState("");
 
+  // La pestaña elegida manda hasta que la persona vuelva a desplazarse por su cuenta.
+  const pinned = useRef(false);
+
   useEffect(() => {
-    const root = nav.current?.parentElement;
-    if (!root || !("IntersectionObserver" in window)) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries.find((entry) => entry.isIntersecting);
-        if (visible) setActive((visible.target as HTMLElement).dataset.fichaSection ?? "");
-      },
-      { rootMargin: "-20% 0px -65% 0px" },
-    );
-    root.querySelectorAll("[data-ficha-section]").forEach((node) => observer.observe(node));
-    return () => observer.disconnect();
+    const bar = nav.current;
+    const root = bar?.parentElement;
+    if (!bar || !root) return;
+
+    const update = (scroller: Element | null) => {
+      if (pinned.current) return;
+      const panels = [...root.querySelectorAll<HTMLElement>("[data-ficha-section]")].map((node) => ({
+        id: node.dataset.fichaSection ?? "",
+        top: node.getBoundingClientRect().top,
+      }));
+      if (!panels.length) return;
+      const atEnd =
+        scroller !== null &&
+        scroller.scrollTop > 0 &&
+        scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 2;
+      const line = bar.getBoundingClientRect().bottom + SECTION_LINE_PX;
+      const reached = atEnd ? panels : panels.filter((panel) => panel.top <= line);
+      const top = Math.max(...reached.map((panel) => panel.top));
+      // En escritorio hay paneles lado a lado: comparten altura y se respeta el que ya estaba marcado.
+      const row = reached.filter((panel) => top - panel.top <= SAME_ROW_PX).map((panel) => panel.id);
+      setActive((current) => (row.includes(current) ? current : (row[0] ?? "")));
+    };
+
+    const onScroll = (event: Event) => {
+      const scroller = event.target instanceof Element ? event.target : document.scrollingElement;
+      if (scroller?.contains(bar)) update(scroller);
+    };
+    const release = () => {
+      pinned.current = false;
+    };
+    const manualScrollEvents = ["wheel", "touchmove", "keydown", "pointerdown"] as const;
+
+    update(null);
+    window.addEventListener("scroll", onScroll, { capture: true, passive: true });
+    for (const name of manualScrollEvents) window.addEventListener(name, release, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll, { capture: true });
+      for (const name of manualScrollEvents) window.removeEventListener(name, release);
+    };
   }, []);
 
   const goTo = (id: string) => {
+    pinned.current = true;
+    setActive(id);
     nav.current?.parentElement
       ?.querySelector(`[data-ficha-section="${id}"]`)
       ?.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" });

@@ -81,6 +81,15 @@ export const SITE_NAV_LINKS = [
   { href: "/contacto", label: "Contacto", pathMatch: "/contacto" as const },
 ] as const;
 
+export const REMATES_PUBLIC_URL = "https://www.vedisaremates.cl";
+
+export const SITE_HEADER_NAV_LINKS = [
+  { href: "/#catalogo", label: "Catálogo", pathMatch: "/" as const, external: false as const },
+  { href: REMATES_PUBLIC_URL, label: "Sitio remates", external: true as const },
+  { href: "/nosotros", label: "Nosotros", pathMatch: "/nosotros" as const, external: false as const },
+  { href: "/contacto", label: "Contacto", pathMatch: "/contacto" as const, external: false as const },
+] as const;
+
 export type SiteLocation = {
   id: string;
   label: string;

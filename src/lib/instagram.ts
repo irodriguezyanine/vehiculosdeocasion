@@ -24,7 +24,7 @@ export type InstagramMediaItem = {
 export type InstagramFeedResponse = {
   profile: InstagramProfile;
   items: InstagramMediaItem[];
-  source: "graph_api" | "web_profile" | "fallback";
+  source: "graph_api" | "web_profile" | "public_html" | "fallback";
 };
 
 export const INSTAGRAM_FALLBACK_PROFILE: InstagramProfile = {

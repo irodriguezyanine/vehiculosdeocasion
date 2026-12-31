@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { type ReactNode, useState } from "react";
-import { SITE_NAV_LINKS } from "@/lib/site-content";
+import { SITE_HEADER_NAV_LINKS } from "@/lib/site-content";
 
 type SiteHeaderProps = {
   onLogoClick?: (event: React.MouseEvent<HTMLAnchorElement>) => void;
@@ -19,6 +19,34 @@ type SiteHeaderProps = {
 
 function navLinkClass(isActive: boolean) {
   return `premium-link-pill ui-focus ${isActive ? "border-cyan-300 bg-cyan-600 text-white" : ""}`;
+}
+
+function HeaderNavItem({
+  link,
+  pathname,
+  className,
+  onClick,
+}: {
+  link: (typeof SITE_HEADER_NAV_LINKS)[number];
+  pathname: string;
+  className?: string;
+  onClick?: () => void;
+}) {
+  const classes = `${navLinkClass(!link.external && pathname === link.pathMatch)}${className ? ` ${className}` : ""}`;
+
+  if (link.external) {
+    return (
+      <a href={link.href} target="_blank" rel="noopener noreferrer" className={classes} onClick={onClick}>
+        {link.label}
+      </a>
+    );
+  }
+
+  return (
+    <Link href={link.href} className={classes} onClick={onClick}>
+      {link.label}
+    </Link>
+  );
 }
 
 export function SiteHeader({
@@ -120,14 +148,9 @@ export function SiteHeader({
           </button>
           <div className="hidden items-center gap-2 md:flex">
             <nav className="flex flex-wrap gap-2 text-sm">
-              {SITE_NAV_LINKS.map((link) => {
-                const isActive = pathname === link.pathMatch;
-                return (
-                  <Link key={link.href} href={link.href} className={navLinkClass(isActive)}>
-                    {link.label}
-                  </Link>
-                );
-              })}
+              {SITE_HEADER_NAV_LINKS.map((link) => (
+                <HeaderNavItem key={link.href} link={link} pathname={pathname} />
+              ))}
             </nav>
             {adminButtons}
           </div>
@@ -142,19 +165,15 @@ export function SiteHeader({
             />
             <div id="mobile-main-menu" className="mobile-menu-panel rounded-lg border border-slate-200 bg-white p-3 md:hidden">
               <nav className="flex flex-col gap-2 text-sm">
-                {SITE_NAV_LINKS.map((link) => {
-                  const isActive = pathname === link.pathMatch;
-                  return (
-                    <Link
-                      key={`mobile-${link.href}`}
-                      href={link.href}
-                      className={`${navLinkClass(isActive)} text-center`}
-                      onClick={() => setMobileMenuOpen(false)}
-                    >
-                      {link.label}
-                    </Link>
-                  );
-                })}
+                {SITE_HEADER_NAV_LINKS.map((link) => (
+                  <HeaderNavItem
+                    key={`mobile-${link.href}`}
+                    link={link}
+                    pathname={pathname}
+                    className="text-center"
+                    onClick={() => setMobileMenuOpen(false)}
+                  />
+                ))}
               </nav>
               <div className="mt-3 flex flex-wrap gap-2">{adminButtons}</div>
             </div>

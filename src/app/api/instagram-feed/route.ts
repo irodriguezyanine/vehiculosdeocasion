@@ -7,6 +7,7 @@ import {
   type InstagramMediaItem,
   type InstagramProfile,
 } from "@/lib/instagram";
+import { fetchPublicInstagramFeed, proxiedInstagramImage } from "@/lib/instagram-public";
 import { NextResponse } from "next/server";
 
 export const revalidate = 3600;
@@ -62,7 +63,7 @@ function mapWebProfileUser(user: WebProfileUser): {
         "Publicación de Instagram";
       return {
         id: node.id ?? node.shortcode,
-        imageUrl: node.display_url ?? node.thumbnail_src,
+        imageUrl: proxiedInstagramImage(node.display_url ?? node.thumbnail_src),
         permalink: `https://www.instagram.com/p/${node.shortcode}/`,
         caption: decodeInstagramText(caption),
         isVideo: Boolean(node.is_video),
@@ -75,7 +76,7 @@ function mapWebProfileUser(user: WebProfileUser): {
     username: user.username ?? INSTAGRAM_USERNAME,
     fullName: decodeInstagramText(user.full_name ?? INSTAGRAM_FALLBACK_PROFILE.fullName),
     biography: decodeInstagramText(user.biography ?? INSTAGRAM_FALLBACK_PROFILE.biography),
-    profilePictureUrl: user.profile_pic_url_hd ?? user.profile_pic_url,
+    profilePictureUrl: proxiedInstagramImage(user.profile_pic_url_hd ?? user.profile_pic_url),
     followersCount: user.edge_followed_by?.count,
     followingCount: user.edge_follow?.count,
     postsCount: user.edge_owner_to_timeline_media?.count,
@@ -124,13 +125,14 @@ async function fetchFromGraphApi(token: string): Promise<InstagramFeedResponse |
     const items: InstagramMediaItem[] = (mediaData.data ?? [])
       .map((entry) => ({
         id: entry.id,
-        imageUrl:
+        imageUrl: proxiedInstagramImage(
           entry.media_type === "VIDEO"
             ? entry.thumbnail_url ?? entry.media_url
             : entry.media_url ?? entry.thumbnail_url,
+        ),
         permalink: entry.permalink ?? INSTAGRAM_PROFILE_URL,
         caption: entry.caption?.trim() || "Publicación de Instagram",
-        isVideo: entry.media_type === "VIDEO",
+        isVideo: entry.media_type === "VIDEO" || entry.media_type === "REELS",
       }))
       .filter((item) => Boolean(item.permalink));
 
@@ -139,7 +141,7 @@ async function fetchFromGraphApi(token: string): Promise<InstagramFeedResponse |
         username: profileData.username ?? INSTAGRAM_USERNAME,
         fullName: profileData.name ?? INSTAGRAM_FALLBACK_PROFILE.fullName,
         biography: profileData.biography ?? INSTAGRAM_FALLBACK_PROFILE.biography,
-        profilePictureUrl: profileData.profile_picture_url,
+        profilePictureUrl: proxiedInstagramImage(profileData.profile_picture_url),
         followersCount: profileData.followers_count,
         followingCount: profileData.follows_count,
         postsCount: profileData.media_count,
@@ -192,14 +194,19 @@ export async function GET() {
     const graphToken = process.env.INSTAGRAM_ACCESS_TOKEN?.trim();
     if (graphToken) {
       const graphResult = await fetchFromGraphApi(graphToken);
-      if (graphResult) {
+      if (graphResult && graphResult.items.length > 0) {
         return NextResponse.json(graphResult satisfies InstagramFeedResponse);
       }
     }
 
     const webResult = await fetchFromWebProfile();
-    if (webResult) {
+    if (webResult && webResult.items.length > 0) {
       return NextResponse.json(webResult satisfies InstagramFeedResponse);
+    }
+
+    const publicResult = await fetchPublicInstagramFeed();
+    if (publicResult && publicResult.items.length > 0) {
+      return NextResponse.json(publicResult satisfies InstagramFeedResponse);
     }
 
     return NextResponse.json(buildFallbackResponse());

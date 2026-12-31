@@ -19,136 +19,87 @@ function InstagramIcon({ className }: { className?: string }) {
   );
 }
 
-function StatBlock({ label, value }: { label: string; value: string }) {
+function PlayIcon() {
   return (
-    <div className="instagram-stat">
-      <span className="instagram-stat-value">{value}</span>
-      <span className="instagram-stat-label">{label}</span>
-    </div>
+    <svg viewBox="0 0 20 20" className="instagram-media-mark-icon" aria-hidden="true">
+      <path d="M7.2 4.8v10.4L15.4 10 7.2 4.8z" fill="currentColor" />
+    </svg>
   );
 }
 
-function ProfileAvatar({
-  profile,
-  loading,
-}: {
-  profile: InstagramProfile;
-  loading: boolean;
-}) {
-  const initials = profile.fullName
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("");
+function shortCaption(caption: string): string {
+  const clean = caption.replace(/\s+/g, " ").trim();
+  if (!clean) return "Publicación de Instagram";
+  return clean.length > 90 ? `${clean.slice(0, 87)}...` : clean;
+}
+
+function ProfileAvatar({ profile }: { profile: InstagramProfile }) {
+  const [failed, setFailed] = useState(false);
+  const showPhoto = Boolean(profile.profilePictureUrl) && !failed;
 
   return (
-    <div className="instagram-avatar-ring">
-      <div className="instagram-avatar-inner">
-        {loading ? (
-          <div className="instagram-skeleton h-full w-full rounded-full" />
-        ) : profile.profilePictureUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={profile.profilePictureUrl}
-            alt={`Foto de perfil de ${profile.username}`}
-            className="h-full w-full rounded-full object-cover"
-            loading="lazy"
-          />
-        ) : (
-          <div className="flex h-full w-full items-center justify-center rounded-full bg-gradient-to-br from-[#f09433] via-[#dc2743] to-[#bc1888] text-lg font-bold text-white">
-            {initials || "VO"}
-          </div>
-        )}
-      </div>
-    </div>
+    <a
+      href={INSTAGRAM_PROFILE_URL}
+      target="_blank"
+      rel="noreferrer"
+      className="instagram-avatar ui-focus"
+      aria-label={`Perfil de ${INSTAGRAM_HANDLE}`}
+    >
+      {showPhoto ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={profile.profilePictureUrl}
+          alt=""
+          className="instagram-avatar-image"
+          onError={() => setFailed(true)}
+        />
+      ) : (
+        <span className="instagram-avatar-fallback">VO</span>
+      )}
+    </a>
   );
 }
 
 function MediaTile({ item }: { item: InstagramMediaItem }) {
+  const [failed, setFailed] = useState(false);
+
   return (
     <a
       href={item.permalink}
       target="_blank"
       rel="noreferrer"
-      className="instagram-media-tile ui-focus group"
-      aria-label={item.caption || "Ver publicación en Instagram"}
+      className="instagram-media-tile ui-focus"
+      aria-label={shortCaption(item.caption)}
+      title={shortCaption(item.caption)}
     >
-      {item.imageUrl ? (
+      {item.imageUrl && !failed ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
           src={item.imageUrl}
-          alt={item.caption || "Publicación de Instagram"}
+          alt=""
           className="instagram-media-image"
           loading="lazy"
+          decoding="async"
+          onError={() => setFailed(true)}
         />
       ) : (
-        <div className="instagram-media-placeholder">
-          <InstagramIcon className="h-8 w-8 text-white/90" />
-        </div>
+        <span className="instagram-media-fallback" />
       )}
-      <div className="instagram-media-overlay">
-        <div className="instagram-media-overlay-content">
-          {item.isVideo ? (
-            <span className="instagram-media-badge">Reel</span>
-          ) : null}
-          <p className="line-clamp-2 text-sm font-semibold text-white">
-            {item.caption?.trim() || "Ver publicación"}
-          </p>
-          <span className="text-xs text-cyan-100">Abrir en Instagram</span>
-        </div>
-      </div>
+      {item.isVideo ? (
+        <span className="instagram-media-mark" aria-hidden="true">
+          <PlayIcon />
+        </span>
+      ) : null}
     </a>
   );
 }
 
-function PlaceholderGrid() {
+function LoadingGrid() {
   return (
-    <div className="instagram-grid">
-      {Array.from({ length: 6 }).map((_, index) => (
-        <a
-          key={`instagram-placeholder-${index}`}
-          href={INSTAGRAM_PROFILE_URL}
-          target="_blank"
-          rel="noreferrer"
-          className="instagram-media-tile instagram-media-tile--placeholder ui-focus"
-          aria-label="Ver perfil en Instagram"
-        >
-          <div className="instagram-media-placeholder">
-            <InstagramIcon className="h-7 w-7 text-white/85" />
-          </div>
-          <div className="instagram-media-overlay">
-            <span className="text-xs font-semibold uppercase tracking-wide text-white">
-              @{INSTAGRAM_FALLBACK_PROFILE.username}
-            </span>
-          </div>
-        </a>
+    <div className="instagram-grid" aria-hidden="true">
+      {Array.from({ length: 12 }).map((_, index) => (
+        <div key={`ig-skel-${index}`} className="instagram-skeleton instagram-media-tile" />
       ))}
-    </div>
-  );
-}
-
-function LoadingSkeleton() {
-  return (
-    <div className="instagram-panel">
-      <div className="instagram-profile-row">
-        <div className="instagram-avatar-ring opacity-70">
-          <div className="instagram-skeleton h-[76px] w-[76px] rounded-full sm:h-[88px] sm:w-[88px]" />
-        </div>
-        <div className="min-w-0 flex-1 space-y-3">
-          <div className="instagram-skeleton h-5 w-40 rounded-full" />
-          <div className="flex gap-6">
-            <div className="instagram-skeleton h-10 w-16 rounded-lg" />
-            <div className="instagram-skeleton h-10 w-16 rounded-lg" />
-            <div className="instagram-skeleton h-10 w-16 rounded-lg" />
-          </div>
-          <div className="instagram-skeleton h-4 w-full max-w-md rounded" />
-        </div>
-      </div>
-      <div className="instagram-grid mt-5">
-        {Array.from({ length: 6 }).map((_, index) => (
-          <div key={`ig-skel-${index}`} className="instagram-skeleton aspect-square rounded-xl" />
-        ))}
-      </div>
     </div>
   );
 }
@@ -166,7 +117,7 @@ export function InstagramSection() {
         const payload = (await response.json()) as InstagramFeedResponse;
         if (!cancelled) setFeed(payload);
       } catch {
-        // sin bloqueo del home
+        // El inicio sigue visible aunque Instagram no responda.
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -179,98 +130,47 @@ export function InstagramSection() {
 
   const profile = feed?.profile ?? INSTAGRAM_FALLBACK_PROFILE;
   const items = useMemo(
-    () => (feed?.items ?? []).filter((item) => Boolean(item.permalink)).slice(0, 12),
+    () => (feed?.items ?? []).filter((item) => Boolean(item.permalink && item.imageUrl)).slice(0, 12),
     [feed?.items],
   );
-  const hasMedia = items.length > 0;
+
+  const counts = [
+    profile.postsCount !== undefined ? `${formatInstagramCount(profile.postsCount)} publicaciones` : null,
+    profile.followersCount !== undefined ? `${formatInstagramCount(profile.followersCount)} seguidores` : null,
+  ].filter((value): value is string => Boolean(value));
 
   return (
     <section className="section-shell instagram-section" aria-labelledby="instagram-section-title">
-      <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="premium-kicker">Instagram</p>
-          <h2 id="instagram-section-title" className="text-2xl font-bold text-[#0f172a]">
-            Galería social
-          </h2>
-          <p className="mt-1 max-w-xl text-sm text-[#475569]">
-            Sigue nuestro día a día: unidades nuevas, behind the scenes y novedades del catálogo.
-          </p>
+      <div className="instagram-head">
+        <div className="instagram-identity">
+          {loading ? <div className="instagram-skeleton instagram-avatar" /> : <ProfileAvatar profile={profile} />}
+          <div className="instagram-identity-copy">
+            <p className="premium-kicker">Instagram</p>
+            <h2 id="instagram-section-title" className="instagram-handle">
+              {INSTAGRAM_HANDLE}
+            </h2>
+            <p className="instagram-name">Vehículos de Ocasión</p>
+            {counts.length > 0 ? <p className="instagram-counts">{counts.join(" · ")}</p> : null}
+          </div>
         </div>
         <a
           href={INSTAGRAM_PROFILE_URL}
           target="_blank"
           rel="noreferrer"
-          className="ui-focus premium-btn-secondary inline-flex items-center gap-2 text-xs sm:text-sm"
+          className="ui-focus instagram-follow"
         >
           <InstagramIcon className="h-4 w-4" />
-          Seguir {INSTAGRAM_HANDLE}
+          Seguir
         </a>
       </div>
 
-      {loading ? <LoadingSkeleton /> : null}
+      {loading ? <LoadingGrid /> : null}
 
-      {!loading ? (
-        <div className="instagram-panel">
-          <div className="instagram-profile-row">
-            <ProfileAvatar profile={profile} loading={false} />
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                <h3 className="text-lg font-bold text-[#0f172a] sm:text-xl">{INSTAGRAM_HANDLE}</h3>
-                <a
-                  href={INSTAGRAM_PROFILE_URL}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="ui-focus instagram-follow-btn"
-                >
-                  Seguir
-                </a>
-              </div>
-              <p className="mt-0.5 text-sm font-semibold text-[#5a4030]">{profile.fullName}</p>
-
-              <div className="mt-3 flex flex-wrap gap-x-6 gap-y-2">
-                <StatBlock label="publicaciones" value={formatInstagramCount(profile.postsCount)} />
-                <StatBlock label="seguidores" value={formatInstagramCount(profile.followersCount)} />
-                <StatBlock label="siguiendo" value={formatInstagramCount(profile.followingCount)} />
-              </div>
-
-              {profile.biography ? (
-                <p className="mt-3 max-w-2xl whitespace-pre-line text-sm leading-relaxed text-[#475569]">
-                  {profile.biography}
-                </p>
-              ) : null}
-            </div>
-          </div>
-
-          {hasMedia ? (
-            <div className="instagram-grid mt-5">
-              {items.map((item) => (
-                <MediaTile key={`instagram-media-${item.id}`} item={item} />
-              ))}
-            </div>
-          ) : (
-            <div className="mt-5">
-              <p className="mb-3 text-sm text-[#475569]">
-                Explora el perfil y descubre las últimas publicaciones en Instagram.
-              </p>
-              <PlaceholderGrid />
-            </div>
-          )}
-
-          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-cyan-200/70 pt-4">
-            <p className="text-xs text-[#8b6546]">
-              {feed?.source === "graph_api" || feed?.source === "web_profile"
-                ? "Contenido actualizado desde Instagram"
-                : "Visita nuestro perfil para ver fotos y reels en vivo"}
-            </p>
-            <a
-              href={INSTAGRAM_PROFILE_URL}
-              target="_blank"
-              rel="noreferrer"
-              className="ui-focus text-sm font-semibold text-cyan-800 underline decoration-amber-300 underline-offset-2 hover:text-cyan-900"
-            >
-              Ver todo en Instagram →
-            </a>
-          </div>
+      {!loading && items.length > 0 ? (
+        <div className="instagram-grid">
+          {items.map((item) => (
+            <MediaTile key={`instagram-media-${item.id}`} item={item} />
+          ))}
         </div>
       ) : null}
     </section>

@@ -96,7 +96,7 @@ function MediaTile({ item }: { item: InstagramMediaItem }) {
 
 function LoadingGrid() {
   return (
-    <div className="instagram-grid" aria-hidden="true">
+    <div className="instagram-grid instagram-grid--feed" aria-hidden="true">
       {Array.from({ length: 12 }).map((_, index) => (
         <div key={`ig-skel-${index}`} className="instagram-skeleton instagram-media-tile" />
       ))}
@@ -133,6 +133,8 @@ export function InstagramSection() {
     () => (feed?.items ?? []).filter((item) => Boolean(item.permalink && item.imageUrl)).slice(0, 12),
     [feed?.items],
   );
+  const hasFeed = items.length > 0;
+  const sectionState = loading ? "instagram-section--loading" : hasFeed ? "instagram-section--feed" : "instagram-section--empty";
 
   const counts = [
     profile.postsCount !== undefined ? `${formatInstagramCount(profile.postsCount)} publicaciones` : null,
@@ -140,7 +142,7 @@ export function InstagramSection() {
   ].filter((value): value is string => Boolean(value));
 
   return (
-    <section className="section-shell instagram-section" aria-labelledby="instagram-section-title">
+    <section className={`section-shell instagram-section ${sectionState}`} aria-labelledby="instagram-section-title">
       <div className="instagram-head">
         <div className="instagram-identity">
           {loading ? <div className="instagram-skeleton instagram-avatar" /> : <ProfileAvatar profile={profile} />}
@@ -166,8 +168,8 @@ export function InstagramSection() {
 
       {loading ? <LoadingGrid /> : null}
 
-      {!loading && items.length > 0 ? (
-        <div className="instagram-grid">
+      {!loading && hasFeed ? (
+        <div className="instagram-grid instagram-grid--feed">
           {items.map((item) => (
             <MediaTile key={`instagram-media-${item.id}`} item={item} />
           ))}

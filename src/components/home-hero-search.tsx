@@ -58,7 +58,7 @@ function SearchIcon({ className }: { className?: string }) {
 
 function FilterIcon() {
   return (
-    <svg viewBox="0 0 20 20" fill="none" className="h-4 w-4" aria-hidden="true">
+    <svg viewBox="0 0 20 20" fill="none" className="home-hero-side-icon" aria-hidden="true">
       <path d="M3.5 5.5h13l-4.6 5.2v4.1l-3.8 1.7v-5.8L3.5 5.5z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
     </svg>
   );
@@ -66,7 +66,7 @@ function FilterIcon() {
 
 function SlidersIcon() {
   return (
-    <svg viewBox="0 0 20 20" fill="none" className="h-4 w-4" aria-hidden="true">
+    <svg viewBox="0 0 20 20" fill="none" className="home-hero-side-icon" aria-hidden="true">
       <path d="M4 6h12M4 10h12M4 14h12" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
       <circle cx="8" cy="6" r="1.5" fill="currentColor" />
       <circle cx="12.5" cy="10" r="1.5" fill="currentColor" />
@@ -240,7 +240,6 @@ export function HomeHeroSearch({
           title="Filtros"
         >
           <FilterIcon />
-          <span>Filtros</span>
         </button>
       ) : null}
       <button
@@ -252,7 +251,6 @@ export function HomeHeroSearch({
         title="Búsqueda avanzada"
       >
         <SlidersIcon />
-        <span>Búsqueda avanzada</span>
       </button>
     </form>
   );

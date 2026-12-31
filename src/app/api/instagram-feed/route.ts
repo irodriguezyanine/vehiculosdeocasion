@@ -198,19 +198,27 @@ export async function GET() {
         return NextResponse.json(graphResult satisfies InstagramFeedResponse);
       }
     }
+  } catch {
+    // El token vencido o un error de Graph no debe cortar el resto de fuentes.
+  }
 
+  try {
     const webResult = await fetchFromWebProfile();
     if (webResult && webResult.items.length > 0) {
       return NextResponse.json(webResult satisfies InstagramFeedResponse);
     }
+  } catch {
+    // web_profile_info hoy responde 404 sin sesión; se sigue con HTML público.
+  }
 
+  try {
     const publicResult = await fetchPublicInstagramFeed();
     if (publicResult && publicResult.items.length > 0) {
       return NextResponse.json(publicResult satisfies InstagramFeedResponse);
     }
-
-    return NextResponse.json(buildFallbackResponse());
   } catch {
-    return NextResponse.json(buildFallbackResponse());
+    // El HTML público o el embed pueden fallar; el inicio sigue con fallback.
   }
+
+  return NextResponse.json(buildFallbackResponse());
 }

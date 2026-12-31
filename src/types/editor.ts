@@ -203,11 +203,11 @@ export const DEFAULT_EDITOR_CONFIG: EditorConfig = {
     },
   },
   homeLayout: {
-    heroKicker: "Automotora y compraventa",
-    heroTitle: "Encuentra tu próximo vehículo en Vehículos de Ocasión",
+    heroKicker: "Automotora y compraventa oficial de VEDISA REMATES",
+    heroTitle: "Encuentra tu próximo auto seminuevo, al mejor precio del mercado.",
     heroDescription:
-      "Somos la automotora de vehículos seminuevos de la empresa VEDISA REMATES.",
-    heroPrimaryCtaLabel: "Ver catálogo disponible",
+      "VEHÍCULOS DE OCASIÓN es la automotora respaldada por la empresa VEDISA REMATES, especialista en la comercialización de autos seminuevos con oportunidades únicas por debajo de los precios promedio del mercado.",
+    heroPrimaryCtaLabel: "Ver vehículos disponibles",
     heroPrimaryCtaHref: "#catalogo",
     heroSecondaryCtaLabel: "Contactar por WhatsApp",
     heroSecondaryCtaHref: "/contacto",

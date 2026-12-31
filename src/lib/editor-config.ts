@@ -32,18 +32,36 @@ function normalizeConfig(config?: Partial<EditorConfig> | null): EditorConfig {
     "Inventario de vehículos para remate y venta directa",
     "Inventario de vehiculos",
     "Inventario de vehículos",
+    "Encuentra tu próximo vehículo en Vehículos de Ocasión",
+    "Encuentra tu proximo vehiculo en Vehiculos de Ocasion",
+    "Encuentra tu próximo seminuevo al mejor precio del mercado.",
+    "Encuentra tu proximo seminuevo al mejor precio del mercado.",
   ]);
   const incomingHeroTitle = config?.homeLayout?.heroTitle?.trim();
   const normalizedHeroTitle =
     !incomingHeroTitle || legacyHeroTitles.has(incomingHeroTitle)
       ? defaults.homeLayout.heroTitle
       : config?.homeLayout?.heroTitle ?? defaults.homeLayout.heroTitle;
+  const legacyHeroKickers = new Set([
+    "Automotora y compraventa",
+    "Automotora y compraventa OFICIAL DE VEDISA REMATES",
+    "Catalogo oficial de Vedisa Remates",
+    "Catálogo oficial de Vedisa Remates",
+  ]);
+  const incomingHeroKicker = config?.homeLayout?.heroKicker?.trim();
+  const normalizedHeroKicker =
+    !incomingHeroKicker || legacyHeroKickers.has(incomingHeroKicker)
+      ? defaults.homeLayout.heroKicker
+      : config?.homeLayout?.heroKicker ?? defaults.homeLayout.heroKicker;
   const legacyHeroDescriptions = new Set([
     "Plataforma oficial de ofertas online en vedisaremates.cl. Revisa cada unidad con información clara, fotos y trazabilidad comercial para tomar decisiones con confianza.",
     "Vehículos de Ocasión es una empresa especializada en la comercialización de vehículos a precios competitivos, por debajo del promedio del mercado.",
     "Vehiculos de Ocasion es una empresa especializada en la comercializacion de vehiculos a precios competitivos, por debajo del promedio del mercado.",
     "Vehiculos de Ocasion es la automotora de vehiculos seminuevos de la empresa VEDISA REMATES especializada en la comercializacion de todo tipo de vehiculos a precios competitivos y por debajo del promedio del mercado.",
     "Vehículos de Ocasión es la automotora de vehículos seminuevos de la empresa VEDISA REMATES especializada en la comercializacion de todo tipo de vehículos a precios competitivos y por debajo del promedio del mercado.",
+    "Vehiculos de Ocasion es la automotora de vehículos seminuevos de la empresa VEDISA REMATES especializada en la comercializacion de todo tipo de vehículos a precios competitivos y por debajo del promedio del mercado.",
+    "Somos la automotora de vehículos seminuevos de la empresa VEDISA REMATES.",
+    "Somos la automotora de vehiculos seminuevos de la empresa VEDISA REMATES.",
   ]);
   const incomingDescription = config?.homeLayout?.heroDescription?.trim();
   const normalizedHeroDescription =
@@ -52,7 +70,11 @@ function normalizeConfig(config?: Partial<EditorConfig> | null): EditorConfig {
       : config?.homeLayout?.heroDescription ?? defaults.homeLayout.heroDescription;
   const incomingPrimaryCta = config?.homeLayout?.heroPrimaryCtaLabel?.trim();
   const normalizedPrimaryCta =
-    !incomingPrimaryCta || incomingPrimaryCta === "Ver catálogo completo"
+    !incomingPrimaryCta ||
+    incomingPrimaryCta === "Ver catálogo completo" ||
+    incomingPrimaryCta === "Ver catalogo completo" ||
+    incomingPrimaryCta === "Ver catálogo disponible" ||
+    incomingPrimaryCta === "Ver catalogo disponible"
       ? defaults.homeLayout.heroPrimaryCtaLabel
       : config?.homeLayout?.heroPrimaryCtaLabel ?? defaults.homeLayout.heroPrimaryCtaLabel;
   const incomingSecondaryCta = config?.homeLayout?.heroSecondaryCtaLabel?.trim();
@@ -95,7 +117,7 @@ function normalizeConfig(config?: Partial<EditorConfig> | null): EditorConfig {
       catalogo: config?.sectionTexts?.catalogo ?? defaults.sectionTexts.catalogo,
     },
     homeLayout: {
-      heroKicker: config?.homeLayout?.heroKicker ?? defaults.homeLayout.heroKicker,
+      heroKicker: normalizedHeroKicker,
       heroTitle: normalizedHeroTitle,
       heroDescription: normalizedHeroDescription,
       heroPrimaryCtaLabel: normalizedPrimaryCta,

@@ -16,6 +16,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { CatalogCard } from "@/components/catalog-card";
 import { CatalogHeroBackgroundVideo } from "@/components/catalog-hero-background-video";
+import { HomeHeroSearch } from "@/components/home-hero-search";
 import { InstagramSection } from "@/components/instagram-section";
 import { BulkManualPublicationsModal } from "@/components/bulk-manual-publications-modal";
 import { ManualPublicationModal } from "@/components/manual-publication-modal";
@@ -79,6 +80,15 @@ import {
 } from "@/lib/create-manual-publication";
 import { buildVehicleFicha } from "@/lib/vehicle-ficha";
 import { buildVehicleTitleFromParts } from "@/lib/vehicle-title";
+import {
+  collectBrowseOptions,
+  describeHomeBrowseFacets,
+  EMPTY_HOME_BROWSE_FACETS,
+  hasHomeBrowseFacets,
+  matchesHomeBrowseFacets,
+  suggestHomeSearch,
+  type HomeBrowseFacets,
+} from "@/lib/home-browse";
 import {
   extractPatentTokens,
   normalizePatentToken,
@@ -456,29 +466,37 @@ function normalizeEditorConfigClient(
   const legacyHeroTitles = new Set([
     "Inventario de vehiculos para remate y venta directa",
     "Inventario de vehiculos",
-    "Inventario de vehiculos",
+    "Inventario de vehículos",
+    "Encuentra tu próximo vehículo en Vehículos de Ocasión",
+    "Encuentra tu proximo vehiculo en Vehiculos de Ocasion",
+    "Encuentra tu próximo seminuevo al mejor precio del mercado.",
+    "Encuentra tu proximo seminuevo al mejor precio del mercado.",
   ]);
   const legacyHeroKickers = new Set([
     "Catalogo oficial de Vedisa Remates",
     "Catálogo oficial de Vedisa Remates",
+    "Automotora y compraventa",
+    "Automotora y compraventa OFICIAL DE VEDISA REMATES",
   ]);
   const legacySecondaryCtas = new Set([
     "Explorar secciones",
     "Como participar en el remate",
     "Cómo participar en el remate",
   ]);
-  const requestedHeroTitle = "Encuentra tu proximo vehiculo en Vehiculos de Ocasion";
-  const requestedHeroDescription =
-    "Somos la automotora de vehiculos seminuevos de la empresa VEDISA REMATES.";
+  const requestedHeroTitle = defaults.homeLayout.heroTitle;
+  const requestedHeroDescription = defaults.homeLayout.heroDescription;
   const legacyHeroDescriptions = new Set([
     "Plataforma oficial de ofertas online en vedisaremates.cl. Revisa cada unidad con informacion clara, fotos y trazabilidad comercial para tomar decisiones con confianza.",
     "Vehiculos de Ocasion es una empresa especializada en la comercializacion de vehiculos a precios competitivos, por debajo del promedio del mercado.",
     "Vehículos de Ocasión es una empresa especializada en la comercialización de vehículos a precios competitivos, por debajo del promedio del mercado.",
     "Vehiculos de Ocasion es la automotora de vehiculos seminuevos de la empresa VEDISA REMATES especializada en la comercializacion de todo tipo de vehiculos a precios competitivos y por debajo del promedio del mercado.",
     "Vehículos de Ocasión es la automotora de vehículos seminuevos de la empresa VEDISA REMATES especializada en la comercializacion de todo tipo de vehículos a precios competitivos y por debajo del promedio del mercado.",
+    "Vehiculos de Ocasion es la automotora de vehículos seminuevos de la empresa VEDISA REMATES especializada en la comercializacion de todo tipo de vehículos a precios competitivos y por debajo del promedio del mercado.",
+    "Somos la automotora de vehículos seminuevos de la empresa VEDISA REMATES.",
+    "Somos la automotora de vehiculos seminuevos de la empresa VEDISA REMATES.",
   ]);
-  const requestedHeroKicker = "Automotora y compraventa";
-  const requestedPrimaryCta = "Ver catalogo disponible";
+  const requestedHeroKicker = defaults.homeLayout.heroKicker;
+  const requestedPrimaryCta = defaults.homeLayout.heroPrimaryCtaLabel;
   const requestedSecondaryCta = "Contactar por WhatsApp";
   const requestedSecondaryHref = "/contacto";
   const incomingHeroTitle = value?.homeLayout?.heroTitle;
@@ -500,7 +518,11 @@ function normalizeEditorConfigClient(
       : value?.homeLayout?.heroKicker ?? defaults.homeLayout.heroKicker;
   const incomingPrimaryCta = value?.homeLayout?.heroPrimaryCtaLabel?.trim();
   const normalizedPrimaryCta =
-    !incomingPrimaryCta || incomingPrimaryCta === "Ver catalogo completo"
+    !incomingPrimaryCta ||
+    incomingPrimaryCta === "Ver catalogo completo" ||
+    incomingPrimaryCta === "Ver catálogo completo" ||
+    incomingPrimaryCta === "Ver catalogo disponible" ||
+    incomingPrimaryCta === "Ver catálogo disponible"
       ? requestedPrimaryCta
       : value?.homeLayout?.heroPrimaryCtaLabel ?? defaults.homeLayout.heroPrimaryCtaLabel;
   const incomingSecondaryCta = value?.homeLayout?.heroSecondaryCtaLabel?.trim();
@@ -1452,6 +1474,18 @@ function getOrCreateAnalyticsIds(): { visitorId: string; sessionId: string } {
     window.sessionStorage.setItem(ANALYTICS_SESSION_ID_KEY, sessionId);
   }
   return { visitorId, sessionId };
+}
+
+const CATALOG_SALA_HASH = "catalogo";
+
+function isCatalogSalaHref(href?: string | null): boolean {
+  const value = (href ?? `#${CATALOG_SALA_HASH}`).trim();
+  if (value.includes("vehiculo=")) return false;
+  return value === `#${CATALOG_SALA_HASH}` || value === `/#${CATALOG_SALA_HASH}` || value.endsWith(`/#${CATALOG_SALA_HASH}`);
+}
+
+function prefersReducedMotion(): boolean {
+  return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
 function trackEvent(eventName: string, payload?: Record<string, unknown>) {
@@ -2859,6 +2893,7 @@ export function CatalogHomeClient({ feed, initialConfig, scrollToCatalogOnLoad =
   const [homeSort, setHomeSort] = useState<SortOption>("recomendado");
   const [topSectionFilter, setTopSectionFilter] = useState<"all" | SectionId>("all");
   const [heroVisible, setHeroVisible] = useState(true);
+  const [catalogSalaOpen, setCatalogSalaOpen] = useState(false);
   const [quickFilters, setQuickFilters] = useState<QuickFilterId[]>(() => {
     if (typeof window === "undefined") return [];
     try {
@@ -3004,8 +3039,12 @@ export function CatalogHomeClient({ feed, initialConfig, scrollToCatalogOnLoad =
   const [activeHeroRichEditor, setActiveHeroRichEditor] = useState<"kicker" | "title" | "subtitle">("subtitle");
   const [isDownloadingCalendarPdf, setIsDownloadingCalendarPdf] = useState(false);
   const [showHomeFiltersPanel, setShowHomeFiltersPanel] = useState(false);
+  const [showHomeAdvancedPanel, setShowHomeAdvancedPanel] = useState(false);
+  const [homeBrowseFacets, setHomeBrowseFacets] = useState<HomeBrowseFacets>(EMPTY_HOME_BROWSE_FACETS);
   const [catalogSectionMinimized, setCatalogSectionMinimized] = useState(false);
   const homeSearchShellRef = useRef<HTMLDivElement | null>(null);
+  const catalogSalaRef = useRef<HTMLDivElement | null>(null);
+  const catalogSalaScrollTimerRef = useRef<number | null>(null);
   const [heroToolbarState, setHeroToolbarState] = useState(() => ({
     formatBlock: "p" as "p" | "h2" | "h3",
     fontFamily: "Inter",
@@ -3622,14 +3661,15 @@ export function CatalogHomeClient({ feed, initialConfig, scrollToCatalogOnLoad =
   }, [quickFilters]);
 
   useEffect(() => {
-    if (!showHomeFiltersPanel) return;
+    if (!showHomeFiltersPanel && !showHomeAdvancedPanel) return;
     const handlePointerDown = (event: Event) => {
       if (homeSearchShellRef.current?.contains(event.target as Node)) return;
       setShowHomeFiltersPanel(false);
+      setShowHomeAdvancedPanel(false);
     };
     document.addEventListener("mousedown", handlePointerDown);
     return () => document.removeEventListener("mousedown", handlePointerDown);
-  }, [showHomeFiltersPanel]);
+  }, [showHomeFiltersPanel, showHomeAdvancedPanel]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -3781,13 +3821,134 @@ export function CatalogHomeClient({ feed, initialConfig, scrollToCatalogOnLoad =
     trackEvent("page_view_home", { mode: "catalogo" });
   }, []);
 
-  useEffect(() => {
-    if (!scrollToCatalogOnLoad || typeof window === "undefined") return;
-    setHeroVisible(false);
-    window.requestAnimationFrame(() => {
-      document.getElementById("catalogo")?.scrollIntoView({ block: "start" });
+  const scrollCatalogSalaIntoView = useCallback((attempt = 0) => {
+    const target = catalogSalaRef.current ?? document.getElementById(CATALOG_SALA_HASH);
+    if (!target) {
+      if (attempt < 12) {
+        window.setTimeout(() => scrollCatalogSalaIntoView(attempt + 1), 80);
+      }
+      return;
+    }
+    const headerHeight = document.querySelector(".top-nav-shell")?.getBoundingClientRect().height ?? 72;
+    const searchHeight = homeSearchShellRef.current?.getBoundingClientRect().height ?? 0;
+    const top = Math.max(0, target.getBoundingClientRect().top + window.scrollY - headerHeight - searchHeight - 12);
+    window.scrollTo({
+      top,
+      behavior: prefersReducedMotion() ? "auto" : "smooth",
     });
-  }, [scrollToCatalogOnLoad]);
+    target.focus({ preventScroll: true });
+  }, []);
+
+  const scheduleCatalogSalaScroll = useCallback(() => {
+    if (typeof window === "undefined") return;
+    if (catalogSalaScrollTimerRef.current != null) {
+      window.clearTimeout(catalogSalaScrollTimerRef.current);
+    }
+    window.requestAnimationFrame(() => {
+      scrollCatalogSalaIntoView();
+    });
+    const delay = prefersReducedMotion() ? 40 : 540;
+    catalogSalaScrollTimerRef.current = window.setTimeout(() => {
+      scrollCatalogSalaIntoView();
+      catalogSalaScrollTimerRef.current = window.setTimeout(() => {
+        scrollCatalogSalaIntoView();
+        catalogSalaScrollTimerRef.current = null;
+      }, prefersReducedMotion() ? 40 : 360);
+    }, delay);
+  }, [scrollCatalogSalaIntoView]);
+
+  const enterCatalogSala = useCallback(
+    (options?: { history?: "push" | "replace" | "none"; scroll?: boolean; track?: boolean }) => {
+      setCatalogSalaOpen(true);
+      setHeroVisible(false);
+      setCatalogSectionMinimized(false);
+      if (typeof window !== "undefined" && options?.history !== "none") {
+        const url = new URL(window.location.href);
+        if (url.hash !== `#${CATALOG_SALA_HASH}`) {
+          url.hash = CATALOG_SALA_HASH;
+          if (options?.history === "replace") {
+            window.history.replaceState(null, "", url.toString());
+          } else {
+            window.history.pushState(null, "", url.toString());
+          }
+        }
+      }
+      if (options?.track !== false) {
+        trackEvent("hero_cta_click", { action: "enter_catalog_sala" });
+      }
+      if (options?.scroll !== false) scheduleCatalogSalaScroll();
+    },
+    [scheduleCatalogSalaScroll],
+  );
+
+  const exitCatalogSala = useCallback(
+    (options?: { history?: "push" | "replace" | "none"; scrollTop?: boolean }) => {
+      setCatalogSalaOpen(false);
+      setHeroVisible(true);
+      if (typeof window !== "undefined" && options?.history !== "none") {
+        const url = new URL(window.location.href);
+        const next = `${url.pathname}${url.search}`;
+        if (`${window.location.pathname}${window.location.search}${window.location.hash}` !== next) {
+          if (options?.history === "push") window.history.pushState(null, "", next);
+          else window.history.replaceState(null, "", next);
+        }
+      }
+      if (options?.scrollTop !== false && typeof window !== "undefined") {
+        window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? "auto" : "smooth" });
+      }
+    },
+    [],
+  );
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (scrollToCatalogOnLoad || window.location.hash === `#${CATALOG_SALA_HASH}`) {
+      enterCatalogSala({
+        history: scrollToCatalogOnLoad && window.location.hash !== `#${CATALOG_SALA_HASH}` ? "replace" : "none",
+        track: false,
+      });
+    }
+    const syncSalaFromLocation = () => {
+      if (window.location.hash === `#${CATALOG_SALA_HASH}`) {
+        enterCatalogSala({ history: "none", track: false });
+        return;
+      }
+      exitCatalogSala({ history: "none" });
+    };
+    window.addEventListener("popstate", syncSalaFromLocation);
+    window.addEventListener("hashchange", syncSalaFromLocation);
+    return () => {
+      window.removeEventListener("popstate", syncSalaFromLocation);
+      window.removeEventListener("hashchange", syncSalaFromLocation);
+    };
+  }, [enterCatalogSala, exitCatalogSala, scrollToCatalogOnLoad]);
+
+  useEffect(() => {
+    return () => {
+      if (catalogSalaScrollTimerRef.current != null) {
+        window.clearTimeout(catalogSalaScrollTimerRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const onCatalogLinkClick = (event: Event) => {
+      const mouseEvent = event as globalThis.MouseEvent;
+      if (mouseEvent.button !== 0 || mouseEvent.metaKey || mouseEvent.ctrlKey || mouseEvent.shiftKey || mouseEvent.altKey) {
+        return;
+      }
+      const link = (event.target as HTMLElement | null)?.closest("a");
+      if (!link) return;
+      const href = link.getAttribute("href");
+      if (!isCatalogSalaHref(href)) return;
+      if (window.location.pathname !== "/") return;
+      event.preventDefault();
+      enterCatalogSala();
+    };
+    document.addEventListener("click", onCatalogLinkClick);
+    return () => document.removeEventListener("click", onCatalogLinkClick);
+  }, [enterCatalogSala]);
 
   useEffect(() => {
     if (!systemNotice) return;
@@ -3990,8 +4151,11 @@ export function CatalogHomeClient({ feed, initialConfig, scrollToCatalogOnLoad =
             }
             return isVehicleInAssignmentList(config.sectionVehicleIds[topSectionFilter] ?? [], key);
           });
-    if (quickFilters.length === 0) return byTopSection;
-    return byTopSection.filter((item) => {
+    const byFacets = hasHomeBrowseFacets(homeBrowseFacets)
+      ? byTopSection.filter((item) => matchesHomeBrowseFacets(item, homeBrowseFacets))
+      : byTopSection;
+    if (quickFilters.length === 0) return byFacets;
+    return byFacets.filter((item) => {
       const key = getVehicleKey(item);
       const vehicleType = inferVehicleType(item);
       const isManual = String((item.raw as Record<string, unknown>).source ?? "") === "manual";
@@ -4015,6 +4179,7 @@ export function CatalogHomeClient({ feed, initialConfig, scrollToCatalogOnLoad =
     homeFilteredItems,
     topSectionFilter,
     quickFilters,
+    homeBrowseFacets,
     config.vehiclePrices,
     config.vehicleDetails,
     config.vehicleUpcomingAuctionIds,
@@ -4157,7 +4322,8 @@ export function CatalogHomeClient({ feed, initialConfig, scrollToCatalogOnLoad =
   const hasHomePreFilter =
     homeSearchTerm.trim().length > 0 ||
     quickFilters.length > 0 ||
-    topSectionFilter !== "all";
+    topSectionFilter !== "all" ||
+    hasHomeBrowseFacets(homeBrowseFacets);
   const filterSectionByHomeVisibility = (sectionItems: CatalogItem[]) =>
     hasHomePreFilter
       ? sectionItems.filter((item) => homeVisibleKeys.has(getVehicleKey(item)))
@@ -5009,6 +5175,33 @@ export function CatalogHomeClient({ feed, initialConfig, scrollToCatalogOnLoad =
       else set.add(filterId);
       return Array.from(set) as QuickFilterId[];
     });
+    enterCatalogSala();
+  };
+
+  const homeBrowseOptions = useMemo(
+    () => collectBrowseOptions(visibleItems, homeBrowseFacets.brand),
+    [visibleItems, homeBrowseFacets.brand],
+  );
+  const homeSearchSuggestions = useMemo(
+    () => suggestHomeSearch(visibleItems, homeSearchTerm),
+    [visibleItems, homeSearchTerm],
+  );
+  const homeActiveFacetLabels = useMemo(
+    () => describeHomeBrowseFacets(homeBrowseFacets),
+    [homeBrowseFacets],
+  );
+
+  const submitHomeSearch = () => {
+    trackEvent("home_search_submit", { query: homeSearchTerm });
+    setShowHomeFiltersPanel(false);
+    setShowHomeAdvancedPanel(false);
+    enterCatalogSala();
+  };
+
+  const applyHomeBrowseFacets = (next: HomeBrowseFacets) => {
+    setHomeBrowseFacets(next);
+    trackEvent("home_browse_facet", { facets: describeHomeBrowseFacets(next).join(",") });
+    enterCatalogSala();
   };
 
   const toggleFavorite = (itemKey: string) => {
@@ -6583,6 +6776,7 @@ export function CatalogHomeClient({ feed, initialConfig, scrollToCatalogOnLoad =
     if (field === "showSearchBar" && !checked) {
       setHomeSearchTerm("");
       setQuickFilters([]);
+      setHomeBrowseFacets(EMPTY_HOME_BROWSE_FACETS);
       setTopSectionFilter("all");
     }
     if (field === "showQuickFilters" && !checked) {
@@ -8183,10 +8377,6 @@ export function CatalogHomeClient({ feed, initialConfig, scrollToCatalogOnLoad =
     autoSaveState === "saved" ||
     autoSaveState === "error" ||
     saving;
-  const hasActiveSearch = homeSearchTerm.trim().length > 0;
-  const hasActiveSearchOrQuickFilters =
-    hasActiveSearch || quickFilters.length > 0 || topSectionFilter !== "all";
-
   const editingPublicationItem = editingPublicationKey
     ? itemsByKey.get(editingPublicationKey) ?? null
     : null;
@@ -8944,6 +9134,14 @@ export function CatalogHomeClient({ feed, initialConfig, scrollToCatalogOnLoad =
           setTopSectionFilter("all");
           setHomeSearchTerm("");
           setQuickFilters([]);
+          setHomeBrowseFacets(EMPTY_HOME_BROWSE_FACETS);
+          setShowHomeFiltersPanel(false);
+          setShowHomeAdvancedPanel(false);
+          if (typeof window !== "undefined" && window.location.pathname === "/") {
+            event.preventDefault();
+            exitCatalogSala();
+            return;
+          }
           if (typeof window !== "undefined") {
             window.scrollTo({ top: 0, behavior: "smooth" });
           }
@@ -11056,146 +11254,74 @@ export function CatalogHomeClient({ feed, initialConfig, scrollToCatalogOnLoad =
 
       {showPublicHome ? (
         <>
-      {config.homeLayout.showSearchBar ? (
-      <section className="relative z-50 mx-auto w-full max-w-7xl px-3 pt-3 pb-2 sm:px-6 lg:px-8">
-        <div ref={homeSearchShellRef} className="inventory-search-shell overflow-visible rounded-2xl p-3 md:p-4">
-          <p className="mb-1 hidden text-[11px] font-semibold uppercase tracking-[0.16em] text-cyan-100 md:block">
-            Busqueda de inventario
-          </p>
-          <div className="flex items-center gap-2">
-            <div className="relative min-w-0 flex-1">
-              <svg
-                viewBox="0 0 20 20"
-                fill="none"
-                aria-hidden="true"
-                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#ffe14a]"
-              >
-                <path d="M13.5 13.5L17 17" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-                <circle cx="8.75" cy="8.75" r="5.75" stroke="currentColor" strokeWidth="1.8" />
-              </svg>
-              <input
-                value={homeSearchTerm}
-                onChange={(event) => {
-                  setHomeSearchTerm(event.target.value);
-                  trackEvent("home_search_change", { query: event.target.value });
-                }}
-                placeholder="Buscar marca, modelo o categoria..."
-                className="ui-focus w-full rounded-xl border border-cyan-200/70 bg-[#0c2d6e] py-3 pl-10 pr-20 text-base font-medium text-cyan-50 shadow-sm placeholder:text-white/55 md:pr-24 md:text-sm"
-                aria-label="Buscar vehiculos por marca, modelo o categoria"
-                type="search"
-                inputMode="search"
-                enterKeyHint="search"
-                autoComplete="off"
-              />
-              {homeSearchTerm ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setHomeSearchTerm("");
-                    trackEvent("home_search_clear");
-                  }}
-                  className="ui-focus touch-target absolute right-2 top-1/2 -translate-y-1/2 rounded-md border border-cyan-200/70 bg-[#123a8a] px-2 py-1 text-[11px] font-semibold text-cyan-50 hover:bg-[#1d4ed8] md:px-2.5 md:py-1.5 md:text-xs"
-                >
-                  Limpiar
-                </button>
+      {config.homeLayout.showSearchBar && catalogSalaOpen ? (
+      <section className="sticky top-[calc(var(--header-height)+var(--safe-top))] z-40 mx-auto w-full max-w-7xl px-3 pt-3 pb-2 sm:px-6 lg:px-8">
+        <HomeHeroSearch
+          variant="sala"
+          shellRef={homeSearchShellRef}
+          searchTerm={homeSearchTerm}
+          onSearchTermChange={(value) => {
+            setHomeSearchTerm(value);
+            trackEvent("home_search_change", { query: value });
+          }}
+          onSubmit={submitHomeSearch}
+          onClear={() => {
+            setHomeSearchTerm("");
+            trackEvent("home_search_clear");
+          }}
+          resultCount={homeVisibleItems.length}
+          totalCount={visibleItems.length}
+          showFiltersButton={config.homeLayout.showQuickFilters || config.homeLayout.showSortSelector}
+          filtersOpen={showHomeFiltersPanel}
+          onToggleFilters={() => {
+            setShowHomeFiltersPanel((prev) => !prev);
+            setShowHomeAdvancedPanel(false);
+          }}
+          advancedOpen={showHomeAdvancedPanel}
+          onToggleAdvanced={() => {
+            setShowHomeAdvancedPanel((prev) => !prev);
+            setShowHomeFiltersPanel(false);
+          }}
+          facets={homeBrowseFacets}
+          onFacetsChange={setHomeBrowseFacets}
+          brands={homeBrowseOptions.brands}
+          models={homeBrowseOptions.models}
+          years={homeBrowseOptions.years}
+          suggestions={homeSearchSuggestions}
+          onPickSuggestion={(value) => {
+            setHomeSearchTerm(value);
+            submitHomeSearch();
+          }}
+          onQuickChip={applyHomeBrowseFacets}
+          activeFacetLabels={homeActiveFacetLabels}
+          onClearFacets={() => setHomeBrowseFacets(EMPTY_HOME_BROWSE_FACETS)}
+          filtersPanel={
+            <div className="home-hero-filters">
+              {config.homeLayout.showSortSelector ? (
+                <>
+                  <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#ffe14a]">Ordenar por</p>
+                  <div className="mb-3 flex flex-wrap items-center gap-2">
+                    {HOME_SORT_OPTIONS.map(([value, label]) => (
+                      <button
+                        key={`sort-${value}`}
+                        type="button"
+                        onClick={() => {
+                          setHomeSort(value);
+                          trackEvent("home_sort_change", { sort: value });
+                        }}
+                        className={`ui-focus min-h-10 shrink-0 rounded-full border px-3 py-2 text-xs font-semibold transition ${
+                          homeSort === value
+                            ? "border-cyan-200 bg-cyan-600 text-cyan-50"
+                            : "border-cyan-200/70 bg-[#123a8a] text-cyan-100 hover:bg-[#1d4ed8]"
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </>
               ) : null}
-            </div>
-            {config.homeLayout.showQuickFilters || config.homeLayout.showSortSelector ? (
-              <button
-                type="button"
-                onClick={() => {
-                  setShowHomeFiltersPanel((prev) => !prev);
-                }}
-                className={`ui-focus shrink-0 flex h-11 w-11 items-center justify-center rounded-lg border transition ${
-                  showHomeFiltersPanel || quickFilters.length > 0 || homeSort !== "recomendado"
-                    ? "border-[#ffe14a] bg-[#ffe14a] text-[#10284a]"
-                    : "border-[#f5c400] bg-[#f5c400] text-[#10284a] hover:bg-[#ffe14a]"
-                }`}
-                aria-label="Abrir filtros y orden"
-                aria-expanded={showHomeFiltersPanel}
-                title="Filtros y orden"
-              >
-                <svg viewBox="0 0 20 20" fill="none" className="h-4 w-4" aria-hidden="true">
-                  <path d="M3 5h14M5 10h10M8 15h4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-                </svg>
-              </button>
-            ) : null}
-            <div className="hidden shrink-0 items-center gap-2 md:flex">
-              <button
-                type="button"
-                onClick={() => {
-                  void downloadVisibleCalendarPdf();
-                }}
-                disabled={isDownloadingCalendarPdf}
-                className={`ui-focus flex h-11 w-11 items-center justify-center rounded-lg border transition ${
-                  isDownloadingCalendarPdf
-                    ? "cursor-wait border-cyan-200/50 bg-[#123a8a] text-white/60"
-                    : "border-[#f5c400] bg-[#f5c400] text-[#10284a] hover:bg-[#ffe14a]"
-                }`}
-                title="Descargar PDF del catalogo visible"
-                aria-label={isDownloadingCalendarPdf ? "Generando PDF del catalogo" : "Descargar PDF del catalogo"}
-              >
-                <svg viewBox="0 0 20 20" fill="none" className="h-4 w-4" aria-hidden="true">
-                  <path d="M10 3.5v8m0 0l-3-3m3 3l3-3M4.5 13.5v2h11v-2" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              </button>
-            </div>
-            <span className="sr-only" aria-live="polite">
-              {homeVisibleItems.length} resultados encontrados en catalogo.
-            </span>
-          </div>
-          <button
-            type="button"
-            onClick={() => {
-              void downloadVisibleCalendarPdf();
-            }}
-            disabled={isDownloadingCalendarPdf}
-            className={`ui-focus mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-lg border px-3 py-2.5 text-xs font-semibold transition md:hidden ${
-              isDownloadingCalendarPdf
-                ? "cursor-wait border-cyan-200/50 bg-[#123a8a] text-white/60"
-                : "border-[#f5c400] bg-[#f5c400] text-[#10284a] hover:bg-[#ffe14a]"
-            }`}
-            title="Descargar PDF profesional del calendario visible"
-          >
-            <svg viewBox="0 0 20 20" fill="none" className="h-3.5 w-3.5" aria-hidden="true">
-              <path d="M10 3.5v8m0 0l-3-3m3 3l3-3M4.5 13.5v2h11v-2" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-            {isDownloadingCalendarPdf ? "Generando PDF..." : "PDF Catalogo"}
-          </button>
-          {showHomeFiltersPanel &&
-          (config.homeLayout.showQuickFilters || config.homeLayout.showSortSelector) ? (
-          <div className="mt-3 border-t border-cyan-200/40 pt-3">
-            {config.homeLayout.showSortSelector ? (
-              <>
-                <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#ffe14a]">
-                  Ordenar por
-                </p>
-                <div className="mb-3 flex flex-wrap items-center gap-2">
-                  {HOME_SORT_OPTIONS.map(([value, label]) => (
-                    <button
-                      key={`sort-${value}`}
-                      type="button"
-                      onClick={() => {
-                        setHomeSort(value);
-                        trackEvent("home_sort_change", { sort: value });
-                      }}
-                      className={`ui-focus min-h-10 shrink-0 rounded-full border px-3 py-2 text-xs font-semibold transition ${
-                        homeSort === value
-                          ? "border-cyan-200 bg-cyan-600 text-cyan-50"
-                          : "border-cyan-200/70 bg-[#123a8a] text-cyan-100 hover:bg-[#1d4ed8]"
-                      }`}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-              </>
-            ) : null}
-            {config.homeLayout.showQuickFilters ? (
-              <>
-                <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#ffe14a]">
-                  Filtros rapidos
-                </p>
+              {config.homeLayout.showQuickFilters ? (
                 <div className="flex flex-wrap items-center gap-2">
                   {Object.entries(QUICK_FILTER_LABELS).map(([id, label]) => (
                     <button
@@ -11212,44 +11338,135 @@ export function CatalogHomeClient({ feed, initialConfig, scrollToCatalogOnLoad =
                     </button>
                   ))}
                 </div>
-              </>
-            ) : null}
-          </div>
-          ) : null}
-          {config.homeLayout.showQuickFilters && quickFilters.length > 0 ? (
-            <div className="mt-3 hidden items-center gap-2 overflow-x-auto border-t border-cyan-200/40 pt-3 whitespace-nowrap md:flex">
-              <p className="text-xs font-semibold uppercase tracking-wide text-cyan-100">
-                Filtros activos
-              </p>
-              {quickFilters.map((filterId) => (
-                <button
-                  key={`active-${filterId}`}
-                  type="button"
-                  onClick={() => toggleQuickFilter(filterId)}
-                  className="ui-focus shrink-0 rounded-full border border-cyan-200 bg-cyan-600 px-3 py-1 text-xs font-semibold text-cyan-50"
-                >
-                  {QUICK_FILTER_LABELS[filterId]} ×
-                </button>
-              ))}
+              ) : null}
               <button
                 type="button"
-                onClick={() => setQuickFilters([])}
-                className="ui-focus rounded border border-cyan-200/70 px-2 py-1 text-xs text-cyan-100 hover:bg-[#123a8a]"
+                onClick={() => {
+                  void downloadVisibleCalendarPdf();
+                }}
+                disabled={isDownloadingCalendarPdf}
+                className="ui-focus mt-3 inline-flex min-h-10 items-center rounded-lg border border-[#f5c400] bg-[#f5c400] px-3 py-2 text-xs font-semibold text-[#10284a] hover:bg-[#ffe14a] disabled:cursor-wait disabled:opacity-60"
+                aria-label={isDownloadingCalendarPdf ? "Generando PDF del catalogo" : "Descargar PDF del catalogo"}
+                title="PDF"
               >
-                Limpiar filtros
+                {isDownloadingCalendarPdf ? "PDF..." : "PDF"}
               </button>
             </div>
-          ) : null}
-        </div>
+          }
+        />
       </section>
       ) : null}
       <div
         className={`transition-all duration-500 ease-out ${
-          hasActiveSearchOrQuickFilters || !heroVisible
+          catalogSalaOpen || !heroVisible
             ? "pointer-events-none max-h-0 -translate-y-2 overflow-hidden opacity-0"
-            : "max-h-[1200px] translate-y-0 opacity-100"
+            : "max-h-[1600px] translate-y-0 opacity-100"
         }`}
       >
+        {config.homeLayout.showSearchBar ? (
+        !catalogSalaOpen ? (
+        <section className="relative z-20 mx-auto w-full max-w-7xl px-3 pt-4 pb-2 sm:px-6 lg:px-8">
+          <HomeHeroSearch
+            variant="hero"
+            shellRef={homeSearchShellRef}
+            searchTerm={homeSearchTerm}
+            onSearchTermChange={(value) => {
+              setHomeSearchTerm(value);
+              trackEvent("home_search_change", { query: value });
+            }}
+            onSubmit={submitHomeSearch}
+            onClear={() => {
+              setHomeSearchTerm("");
+              trackEvent("home_search_clear");
+            }}
+            resultCount={homeVisibleItems.length}
+            totalCount={visibleItems.length}
+            showFiltersButton={config.homeLayout.showQuickFilters || config.homeLayout.showSortSelector}
+            filtersOpen={showHomeFiltersPanel}
+            onToggleFilters={() => {
+              setShowHomeFiltersPanel((prev) => !prev);
+              setShowHomeAdvancedPanel(false);
+            }}
+            advancedOpen={showHomeAdvancedPanel}
+            onToggleAdvanced={() => {
+              setShowHomeAdvancedPanel((prev) => !prev);
+              setShowHomeFiltersPanel(false);
+            }}
+            facets={homeBrowseFacets}
+            onFacetsChange={setHomeBrowseFacets}
+            brands={homeBrowseOptions.brands}
+            models={homeBrowseOptions.models}
+            years={homeBrowseOptions.years}
+            suggestions={homeSearchSuggestions}
+            onPickSuggestion={(value) => {
+              setHomeSearchTerm(value);
+              submitHomeSearch();
+            }}
+            onQuickChip={applyHomeBrowseFacets}
+            activeFacetLabels={homeActiveFacetLabels}
+            onClearFacets={() => setHomeBrowseFacets(EMPTY_HOME_BROWSE_FACETS)}
+            filtersPanel={
+              <div className="home-hero-filters">
+                {config.homeLayout.showSortSelector ? (
+                  <>
+                    <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#ffe14a]">Ordenar por</p>
+                    <div className="mb-3 flex flex-wrap items-center gap-2">
+                      {HOME_SORT_OPTIONS.map(([value, label]) => (
+                        <button
+                          key={`hero-sort-${value}`}
+                          type="button"
+                          onClick={() => {
+                            setHomeSort(value);
+                            trackEvent("home_sort_change", { sort: value });
+                          }}
+                          className={`ui-focus min-h-10 shrink-0 rounded-full border px-3 py-2 text-xs font-semibold transition ${
+                            homeSort === value
+                              ? "border-cyan-200 bg-cyan-600 text-cyan-50"
+                              : "border-cyan-200/70 bg-[#123a8a] text-cyan-100 hover:bg-[#1d4ed8]"
+                          }`}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                ) : null}
+                {config.homeLayout.showQuickFilters ? (
+                  <div className="flex flex-wrap items-center gap-2">
+                    {Object.entries(QUICK_FILTER_LABELS).map(([id, label]) => (
+                      <button
+                        key={`hero-${id}`}
+                        type="button"
+                        onClick={() => toggleQuickFilter(id as QuickFilterId)}
+                        className={`ui-focus min-h-10 shrink-0 rounded-full border px-3 py-2 text-xs font-semibold transition ${
+                          quickFilters.includes(id as QuickFilterId)
+                            ? "border-cyan-200 bg-cyan-600 text-cyan-50"
+                            : "border-cyan-200/70 bg-[#123a8a] text-cyan-100 hover:bg-[#1d4ed8]"
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                ) : null}
+                <button
+                  type="button"
+                  onClick={() => {
+                    void downloadVisibleCalendarPdf();
+                  }}
+                  disabled={isDownloadingCalendarPdf}
+                  className="ui-focus mt-3 inline-flex min-h-10 items-center rounded-lg border border-[#f5c400] bg-[#f5c400] px-3 py-2 text-xs font-semibold text-[#10284a] hover:bg-[#ffe14a] disabled:cursor-wait disabled:opacity-60"
+                  aria-label={isDownloadingCalendarPdf ? "Generando PDF del catalogo" : "Descargar PDF del catalogo"}
+                  title="PDF"
+                >
+                  {isDownloadingCalendarPdf ? "PDF..." : "PDF"}
+                </button>
+              </div>
+            }
+          />
+        </section>
+        ) : null
+        ) : (
         <section className="relative z-10 mx-auto grid max-w-7xl gap-5 px-4 py-6 sm:px-6 md:py-7 lg:grid-cols-12 lg:px-8">
           <div
             className={`${config.homeLayout.showCommercialPanel ? "lg:col-span-8" : "lg:col-span-12"} premium-panel premium-panel-hero premium-panel-hero--video ${
@@ -11261,7 +11478,7 @@ export function CatalogHomeClient({ feed, initialConfig, scrollToCatalogOnLoad =
             <p
               className="hero-video-kicker text-xs font-semibold uppercase tracking-[0.2em]"
               dangerouslySetInnerHTML={{
-                __html: formatHomeHeroHtml(config.homeLayout.heroKicker) || "Automotora y compraventa",
+                __html: formatHomeHeroHtml(config.homeLayout.heroKicker) || DEFAULT_EDITOR_CONFIG.homeLayout.heroKicker,
               }}
             />
             <h1
@@ -11288,62 +11505,42 @@ export function CatalogHomeClient({ feed, initialConfig, scrollToCatalogOnLoad =
                 __html: formatHomeHeroHtml(config.homeLayout.heroDescription),
               }}
             />
-            {config.homeLayout.showHeroChips ? (
-            <div className={`mt-4 flex flex-wrap gap-2 ${config.homeLayout.heroAlignment === "center" ? "justify-center" : ""}`}>
-              <span className="hero-video-chip rounded-full border px-3 py-1 text-xs font-semibold">Compra segura</span>
-              <span className="hero-video-chip rounded-full border px-3 py-1 text-xs font-semibold">Remates transparentes</span>
-              <span className="hero-video-chip rounded-full border px-3 py-1 text-xs font-semibold">Asesoría personalizada</span>
-            </div>
-            ) : null}
             {config.homeLayout.showHeroCtas ? (
             <div className={`hero-video-cta-divider mt-4 flex flex-wrap gap-3 border-t pt-4 ${config.homeLayout.heroAlignment === "center" ? "justify-center" : ""}`}>
+              {isCatalogSalaHref(config.homeLayout.heroPrimaryCtaHref) ? (
+              <button
+                type="button"
+                onClick={() => enterCatalogSala()}
+                className="premium-btn-primary ui-focus"
+              >
+                {config.homeLayout.heroPrimaryCtaLabel || "Ver vehículos disponibles"}
+              </button>
+              ) : (
               <a href={config.homeLayout.heroPrimaryCtaHref || "#catalogo"} className="premium-btn-primary ui-focus">
-                {config.homeLayout.heroPrimaryCtaLabel || "Ver catalogo completo"}
+                {config.homeLayout.heroPrimaryCtaLabel || "Ver vehículos disponibles"}
               </a>
+              )}
             </div>
             ) : null}
-            <div className={`hero-video-countdown mt-4 inline-flex w-fit flex-wrap items-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold ${config.homeLayout.heroAlignment === "center" ? "mx-auto justify-center" : ""}`}>
-              <span>Atención comercial exclusiva</span>
-              <span className="text-[#1d4ed8]">|</span>
-              <span>Requiere directa por WhatsApp</span>
-              <span className="text-[#1d4ed8]">|</span>
-              <span>{formatDateDash(new Date())}</span>
-            </div>
             </div>
           </div>
-          {config.homeLayout.showCommercialPanel ? (
-          <div className="premium-panel lg:col-span-4">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">Informacion comercial</p>
-            <div className="mt-4 space-y-3">
-              <div className="info-tile">
-                <p className="text-[11px] uppercase tracking-widest text-slate-500">Canal principal</p>
-                <p className="mt-1 text-sm font-semibold text-slate-900">WhatsApp {CONTACT_PHONE}</p>
-              </div>
-              <div className="info-tile">
-                <p className="text-[11px] uppercase tracking-widest text-slate-500">Correo comercial</p>
-                <p className="mt-1 text-sm font-semibold text-slate-900">{CONTACT_EMAIL}</p>
-              </div>
-              <div className="info-tile">
-                <p className="text-[11px] uppercase tracking-widest text-slate-500">Soporte digital</p>
-                <p className="mt-1 text-sm font-semibold text-slate-900">Catalogo online + visor GLO3D para evaluar cada unidad</p>
-              </div>
-              <div className="info-tile">
-                <p className="text-[11px] uppercase tracking-widest text-slate-500">Red social</p>
-                <p className="mt-1 text-sm font-semibold text-slate-900">{INSTAGRAM_HANDLE}</p>
-              </div>
-            </div>
-          </div>
-          ) : null}
         </section>
+        )}
       </div>
 
-      <div className={`relative z-10 mx-auto flex max-w-7xl flex-col ${
+      <div
+        id="catalogo"
+        ref={catalogSalaRef}
+        tabIndex={-1}
+        aria-label="Vehículos disponibles"
+        className={`catalog-sala-anchor relative z-10 mx-auto flex max-w-7xl flex-col outline-none ${
         config.homeLayout.sectionSpacing === "compact"
           ? "gap-8"
           : config.homeLayout.sectionSpacing === "airy"
             ? "gap-20"
             : "gap-14"
-      } px-4 pb-14 sm:px-6 lg:px-8`}>
+      } px-4 pb-14 sm:px-6 lg:px-8`}
+      >
         {config.homeLayout.showFavoritesSection && favoritesItems.length > 0 ? (
           <section className="section-shell">
             <header className="mb-4 flex items-center justify-between gap-3">
@@ -11525,7 +11722,6 @@ export function CatalogHomeClient({ feed, initialConfig, scrollToCatalogOnLoad =
           return (
             <section
               key="public-catalogo"
-              id="catalogo"
               className={`section-shell scroll-mt-24 ${catalogSectionMinimized ? "py-4 sm:py-4" : ""}`}
             >
               <MinimizableSectionHeader
